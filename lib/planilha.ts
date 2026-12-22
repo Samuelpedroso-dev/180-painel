@@ -29,7 +29,8 @@ export async function lerPlanilha(arquivo: File): Promise<{ notas: Nota[]; regra
     const s = tags(livro, "sheet").find(x => x.getAttribute("name") === nome); if (!s) return [];
     const alvo = tags(rels, "Relationship").find(r => r.getAttribute("Id") === s.getAttribute("r:id"))?.getAttribute("Target") ?? "";
     const d = await parte("xl/" + alvo.replace(/^\/?(xl\/)?/, "")); if (!d) return [];
-    return tags(d, "row").map(r => { const l: Linha = []; for (const c of tags(r, "c")) { const v = tags(c, "v")[0]?.textContent ?? "", t = c.getAttribute("t"); l[coluna(c.getAttribute("r") ?? "A1")] = t === "s" ? textos[Number(v)] ?? "" : t === "inlineStr" ? texto(c) : v; } return Array.from(l, x => x ?? ""); });
+    const linhas: Linha[] = []; for (const r of tags(d, "row")) { const l: Linha = []; for (const c of tags(r, "c")) { const v = tags(c, "v")[0]?.textContent ?? "", t = c.getAttribute("t"); l[coluna(c.getAttribute("r") ?? "A1")] = t === "s" ? textos[Number(v)] ?? "" : t === "inlineStr" ? texto(c) : v; } linhas[Number(r.getAttribute("r") ?? linhas.length + 1) - 1] = Array.from(l, x => x ?? ""); }
+    return Array.from(linhas, x => x ?? []);
   };
   const rem = await aba("Remessas"); if (rem.length < 2) throw new Error("Não achei a aba Remessas nesta planilha");
   const cab = rem[0].map(x => x.trim()), col = (...n: string[]) => cab.findIndex(c => n.includes(c));
@@ -47,8 +48,10 @@ export async function lerPlanilha(arquivo: File): Promise<{ notas: Nota[]; regra
     notas.push({ numero: g(c.n), fornecedor: g(c.f), emissao: dia(g(c.e)), saldo: Number(g(c.s)) || 0, operacao: g(c.o), retornada: dec === "Retornou" || (!falta && !pend.startsWith("PENDENTE") && !pend.startsWith("SAIU")), ativa: c.a < 0 || g(c.a) === "Sim",
       conferir, temEmail: (g(c.m1) + g(c.m2)).includes("@"), referencia: x?.[1] ?? "", total: x?.[2] && Number(x[2]) ? Number(x[2]) : null, envios: envios.get(g(c.n)) ?? [] });
   }
-  const rg = await aba("Regras"), val = (linha: number, pad: number) => { const v = Number(rg[linha]?.[1]); return v > 0 ? v : pad; };
-  const acha = (t: string) => rg.findIndex(l => (l[0] ?? "").startsWith(t));
-  const modo = rg.map(l => l[1]).find(x => x === "Automático" || x === "Manual");
-  return { notas, ligado: modo ? modo === "Automático" : null, regras: { prazo: val(acha("Prazo legal"), PADRAO.prazo), inicio: val(acha("Cobrar quando"), PADRAO.inicio), repetir: val(acha("Repetir a cobrança"), PADRAO.repetir), maximo: val(acha("Máximo"), PADRAO.maximo) } };
+  const rg = await aba("Regras"), acha = (t: string) => rg.find(l => (l[0] ?? "").startsWith(t))?.[1];
+  // As regras têm nome na planilha. Sem o nome, vale o texto da aba Regras.
+  const nomeado = async (nome: string) => { const m = /^'?([^'!]+)'?!\$?([A-Z]+)\$?(\d+)$/.exec(tags(livro, "definedName").find(x => x.getAttribute("name") === nome)?.textContent ?? ""); return m ? (await aba(m[1]))[Number(m[3]) - 1]?.[coluna(m[2])] : undefined; };
+  const val = async (nome: string, t: string, pad: number) => { const v = Number(await nomeado(nome) || acha(t)); return v > 0 ? v : pad; };
+  const modo = await nomeado("Modo");
+  return { notas, ligado: modo === "Automático" ? true : modo === "Manual" ? false : null, regras: { prazo: await val("PrazoLegal", "Prazo legal", PADRAO.prazo), inicio: await val("PrimeiroContato", "Cobrar quando", PADRAO.inicio), repetir: await val("Repetir", "Repetir a cobrança", PADRAO.repetir), maximo: await val("MaximoDia", "Máximo", PADRAO.maximo) } };
 }
