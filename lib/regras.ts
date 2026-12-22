@@ -1,0 +1,62 @@
+import { idiomaAtual } from "./idioma.ts";
+// Regras de cobrança, as mesmas usadas pelo script da planilha. Datas são dias inteiros desde 1970.
+export type Situacao = "cobrar" | "aguardando" | "conferir" | "prazo" | "vencida" | "retornada";
+export type Nivel = 0 | 1 | 2 | 3 | 4;
+export type Nota = {
+  numero: string; fornecedor: string; emissao: number; saldo: number; operacao: string;
+  retornada: boolean; ativa: boolean; conferir: string; temEmail: boolean; referencia: string; total: number | null; envios: number[];
+};
+export type Regras = { prazo: number; inicio: number; repetir: number; maximo: number };
+export type Vista = Nota & { idade: number; restam: number; limite: number; situacao: Situacao; nivel: Nivel; falta: string[]; ultimo: number | null };
+
+export const PADRAO: Regras = { prazo: 180, inicio: 80, repetir: 2, maximo: 5 };
+export const CORES = ["#c9c9c9", "#4f8dff", "#ffc72c", "#f0443e", "#111111"] as const;
+export const NOMES: Record<Situacao, string> = { cobrar: "Para cobrar", aguardando: "Aguardando resposta", conferir: "Para conferir", prazo: "No prazo", vencida: "Passou do prazo", retornada: "Retornada" };
+
+const FERIADOS = ["01/01", "21/04", "01/05", "09/07", "07/09", "12/10", "02/11", "15/11", "20/11", "25/12", "2026-02-16", "2026-02-17", "2026-04-03", "2026-06-04", "2027-02-08", "2027-02-09", "2027-03-26", "2027-05-27"];
+export const diaDe = (d: Date) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+const iso = (dia: number) => new Date(dia * 864e5).toISOString().slice(0, 10);
+const MES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const data = (dia: number, ano = true) => { const t = iso(dia); if (idiomaAtual() === "en") return Number(t.slice(8)) + " " + MES[Number(t.slice(5, 7)) - 1] + (ano ? " " + t.slice(0, 4) : ""); return t.slice(8) + "/" + t.slice(5, 7) + (ano ? "/" + t.slice(0, 4) : ""); };
+export const reais = (v: number) => "R$ " + v.toLocaleString(idiomaAtual() === "en" ? "en-US" : "pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const util = (dia: number) => { const t = iso(dia), s = new Date(dia * 864e5).getUTCDay(); return s > 0 && s < 6 && !FERIADOS.includes(t) && !FERIADOS.includes(t.slice(8) + "/" + t.slice(5, 7)); };
+export const uteisEntre = (de: number, ate: number) => { let n = 0; for (let d = de + 1; d <= ate; d++) if (util(d)) n++; return n; };
+export const nivelDe = (idade: number): Nivel => (idade > 180 ? 4 : idade > 160 ? 3 : idade > 120 ? 2 : idade >= 80 ? 1 : 0);
+
+export function ver(n: Nota, hoje: number, r: Regras): Vista {
+  const idade = hoje - n.emissao, ultimo = n.envios.length ? Math.max(...n.envios) : null;
+  const situacao: Situacao = n.retornada ? "retornada" : n.conferir ? "conferir" : idade > r.prazo ? "vencida" : idade < r.inicio ? "prazo"
+    : ultimo !== null && uteisEntre(ultimo, hoje) < r.repetir ? "aguardando" : "cobrar";
+  const falta = [n.referencia ? "" : "referência", n.total === null ? "valor total" : "", n.temEmail ? "" : "email"].filter(Boolean);
+  return { ...n, idade, restam: r.prazo - idade, limite: n.emissao + r.prazo, situacao, nivel: nivelDe(idade), falta, ultimo };
+}
+
+// Ordem da fila: acima de 160 dias, depois quem nunca foi cobrado, depois o último contato mais antigo, depois a idade
+export type Item = { nota: Nota; ultimo: number | null };
+export function fila(itens: Item[], dia: number, r: Regras): Item[] {
+  const apta = ({ nota, ultimo }: Item) => { const i = dia - nota.emissao; return !nota.retornada && !nota.conferir && nota.ativa && nota.temEmail && i >= r.inicio && i <= r.prazo && (ultimo === null || uteisEntre(ultimo, dia) >= r.repetir); };
+  const chave = ({ nota, ultimo }: Item) => { const i = dia - nota.emissao; return [i > 160 ? 0 : 1, ultimo === null ? 0 : 1, ultimo ?? 0, -i]; };
+  return itens.filter(apta).sort((a, b) => { const x = chave(a), y = chave(b); for (let j = 0; j < 4; j++) if (x[j] !== y[j]) return x[j] - y[j]; return 0; });
+}
+
+export type Dia = { dia: number; envios: { numero: string; nivel: Nivel; primeira: boolean }[]; espera: number };
+export type Simulacao = { dias: Dia[]; emails: number; todasEm: number | null; semCobranca: string[]; vencem: number };
+// Simula os próximos dias úteis supondo que ninguém responde
+export function simular(notas: Nota[], hoje: number, r: Regras, quantos = 20): Simulacao {
+  const itens: Item[] = notas.map(nota => ({ nota, ultimo: nota.envios.length ? Math.max(...nota.envios) : null }));
+  const dias: Dia[] = []; const vencidas = new Set<string>(), sem = new Set<string>(); let emails = 0, d = hoje, todasEm: number | null = null;
+  const aberta = (n: Nota) => !n.retornada && !n.conferir;
+  while (dias.length < quantos) {
+    if (util(d)) {
+      const f = fila(itens, d, r), hojeVai = f.slice(0, r.maximo), feitos = itens.filter(i => i.ultimo === d).length;
+      const vao = feitos ? hojeVai.slice(0, Math.max(0, r.maximo - feitos)) : hojeVai;
+      const envios = vao.map(i => ({ numero: i.nota.numero, nivel: nivelDe(d - i.nota.emissao), primeira: i.ultimo === null }));
+      vao.forEach(i => { i.ultimo = d; }); emails += vao.length;
+      dias.push({ dia: d, envios, espera: f.length - vao.length });
+      if (todasEm === null && !f.slice(vao.length).some(i => i.ultimo === null)) todasEm = d;
+    }
+    d++;
+    for (const { nota, ultimo } of itens) if (aberta(nota) && d - nota.emissao === r.prazo + 1) { vencidas.add(nota.numero); if (ultimo === null) sem.add(nota.numero); }
+  }
+  return { dias, emails, todasEm, semCobranca: [...sem], vencem: vencidas.size };
+}

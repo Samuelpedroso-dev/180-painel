@@ -1,0 +1,54 @@
+import type { Nota, Regras } from "./regras.ts";
+import { PADRAO } from "./regras.ts";
+// Lê o .xlsx dentro do navegador. Nada é enviado para servidor nenhum e nada fica guardado.
+type Linha = string[];
+async function abrir(buf: ArrayBuffer) {
+  const b = new Uint8Array(buf), v = new DataView(buf); let e = b.length - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error("Este arquivo não é uma planilha .xlsx");
+  const mapa = new Map<string, () => Promise<string>>(); let p = v.getUint32(e + 16, true);
+  for (let i = 0; i < v.getUint16(e + 10, true); i++) {
+    const metodo = v.getUint16(p + 10, true), tam = v.getUint32(p + 20, true), n = v.getUint16(p + 28, true), ini = v.getUint32(p + 42, true);
+    const nome = new TextDecoder().decode(b.subarray(p + 46, p + 46 + n)), de = ini + 30 + v.getUint16(ini + 26, true) + v.getUint16(ini + 28, true);
+    mapa.set(nome, () => { const parte = new Blob([b.slice(de, de + tam)]); return metodo ? new Response(parte.stream().pipeThrough(new DecompressionStream("deflate-raw"))).text() : parte.text(); });
+    p += 46 + n + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+  }
+  return mapa;
+}
+const xml = (t: string) => new DOMParser().parseFromString(t, "application/xml");
+const tags = (d: Document | Element, t: string) => Array.from(d.getElementsByTagName(t));
+const texto = (e: Element) => tags(e, "t").filter(t => t.parentElement?.tagName !== "rPh").map(t => t.textContent ?? "").join("");
+const coluna = (ref: string) => [...ref.replace(/\d/g, "")].reduce((a, c) => a * 26 + c.charCodeAt(0) - 64, 0) - 1;
+
+export async function lerPlanilha(arquivo: File): Promise<{ notas: Nota[]; regras: Regras; ligado: boolean | null }> {
+  const z = await abrir(await arquivo.arrayBuffer()); const parte = async (n: string) => { const f = z.get(n); return f ? xml(await f()) : null; };
+  const livro = await parte("xl/workbook.xml"), rels = await parte("xl/_rels/workbook.xml.rels"), ss = await parte("xl/sharedStrings.xml");
+  if (!livro || !rels) throw new Error("Não consegui ler esta planilha");
+  const textos = ss ? tags(ss, "si").map(texto) : [];
+  const aba = async (nome: string): Promise<Linha[]> => {
+    const s = tags(livro, "sheet").find(x => x.getAttribute("name") === nome); if (!s) return [];
+    const alvo = tags(rels, "Relationship").find(r => r.getAttribute("Id") === s.getAttribute("r:id"))?.getAttribute("Target") ?? "";
+    const d = await parte("xl/" + alvo.replace(/^\/?(xl\/)?/, "")); if (!d) return [];
+    return tags(d, "row").map(r => { const l: Linha = []; for (const c of tags(r, "c")) { const v = tags(c, "v")[0]?.textContent ?? "", t = c.getAttribute("t"); l[coluna(c.getAttribute("r") ?? "A1")] = t === "s" ? textos[Number(v)] ?? "" : t === "inlineStr" ? texto(c) : v; } return Array.from(l, x => x ?? ""); });
+  };
+  const rem = await aba("Remessas"); if (rem.length < 2) throw new Error("Não achei a aba Remessas nesta planilha");
+  const cab = rem[0].map(x => x.trim()), col = (...n: string[]) => cab.findIndex(c => n.includes(c));
+  const c = { n: col("Nota"), f: col("Fornecedor"), e: col("Emissão"), d: col("Decisão"), a: col("Automático"), k: col("Retorno encontrado"), r: col("Última resposta"), m1: col("Email 1"), m2: col("Email 2"), s: col("Saldo (R$)", "Saldo"), o: col("Operação"), p: col("Pendência na planilha", "Pendência") };
+  const faltam = [["Nota", c.n], ["Fornecedor", c.f], ["Emissão", c.e], ["Pendência na planilha", c.p]].filter(x => (x[1] as number) < 0).map(x => x[0]);
+  if (faltam.length) throw new Error("Faltam colunas na aba Remessas, " + faltam.join(", "));
+  const dia = (v: string) => Math.floor(Number(v)) - 25569, envios = new Map<string, number[]>();
+  for (const l of (await aba("Envios")).slice(1)) if (l[7] === "Enviado" && l[6] !== "Aviso" && Number(l[1])) envios.set(l[2], [...(envios.get(l[2]) ?? []), dia(l[1])]);
+  const extra = new Map((await aba("Complementos")).slice(1).map(l => [l[0], l] as const));
+  const notas: Nota[] = [];
+  for (const l of rem.slice(1)) {
+    const g = (i: number) => (i < 0 ? "" : (l[i] ?? "").trim()); if (!g(c.n) || !Number(g(c.e))) continue;
+    const dec = g(c.d), pend = g(c.p).toUpperCase(), x = extra.get(g(c.n)), falta = dec === "Ainda falta";
+    const conferir = falta || dec === "Retornou" ? "" : pend.startsWith("SAIU") ? "Saiu da entrada" : !pend.startsWith("PENDENTE") ? "" : g(c.k) ? "Retorno encontrado, " + g(c.k) : g(c.r) ? "Fornecedor respondeu, " + g(c.r) : "";
+    notas.push({ numero: g(c.n), fornecedor: g(c.f), emissao: dia(g(c.e)), saldo: Number(g(c.s)) || 0, operacao: g(c.o), retornada: dec === "Retornou" || (!falta && !pend.startsWith("PENDENTE") && !pend.startsWith("SAIU")), ativa: c.a < 0 || g(c.a) === "Sim",
+      conferir, temEmail: (g(c.m1) + g(c.m2)).includes("@"), referencia: x?.[1] ?? "", total: x?.[2] && Number(x[2]) ? Number(x[2]) : null, envios: envios.get(g(c.n)) ?? [] });
+  }
+  const rg = await aba("Regras"), val = (linha: number, pad: number) => { const v = Number(rg[linha]?.[1]); return v > 0 ? v : pad; };
+  const acha = (t: string) => rg.findIndex(l => (l[0] ?? "").startsWith(t));
+  const modo = rg.map(l => l[1]).find(x => x === "Automático" || x === "Manual");
+  return { notas, ligado: modo ? modo === "Automático" : null, regras: { prazo: val(acha("Prazo legal"), PADRAO.prazo), inicio: val(acha("Cobrar quando"), PADRAO.inicio), repetir: val(acha("Repetir a cobrança"), PADRAO.repetir), maximo: val(acha("Máximo"), PADRAO.maximo) } };
+}

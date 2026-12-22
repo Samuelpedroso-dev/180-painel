@@ -1,0 +1,106 @@
+"use client";
+import { t } from "@/lib/idioma";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PADRAO, diaDe, ver, type Nota, type Regras, type Vista } from "@/lib/regras";
+import { exemplo } from "@/lib/exemplo";
+import { escolher, guardada, guardar, liberada, vigiar, type Alca } from "@/lib/aovivo"; import { lerPlanilha } from "@/lib/planilha"; import { MARCA, type Marca } from "@/lib/email";
+export type Interno = { destino: string; ponte: string; prefixo: string; ligado: boolean; conector: string; minutos: number; legenda: string; marca: Marca };
+import { gsap, ScrollTrigger, useGSAP } from "./gsap";
+import { cortinar, ligarRolagem, saltar } from "./rolagem"; import Rastro from "./Rastro"; import Topo from "./Topo"; import Abertura from "./Abertura"; import Prazo from "./Prazo"; import Fila from "./Fila"; import Menu, { type Aba, type Linha } from "./Menu"; import { fixarIdioma, type Idioma } from "@/lib/idioma"; import Fornecedores from "./Fornecedores"; import Notas from "./Notas"; import Ficha from "./Ficha"; import Rodape from "./Rodape";
+
+export type Filtro = "todas" | "cobrar" | "logo" | "nunca" | "aguardando" | "conferir" | "incompletas" | "vencida" | "prazo";
+export const FILTROS: Record<Filtro, { nome: string; vale: (v: Vista) => boolean }> = {
+  todas: { nome: "Todas em aberto", vale: v => v.situacao !== "retornada" },
+  cobrar: { nome: "Para cobrar", vale: v => v.situacao === "cobrar" },
+  logo: { nome: "Vencem em 30 dias", vale: v => v.situacao !== "retornada" && v.restam >= 0 && v.restam <= 30 },
+  nunca: { nome: "Nunca cobradas", vale: v => (v.situacao === "cobrar" || v.situacao === "vencida") && !v.envios.length },
+  aguardando: { nome: "Aguardando resposta", vale: v => v.situacao === "aguardando" },
+  conferir: { nome: "Para conferir", vale: v => v.situacao === "conferir" },
+  incompletas: { nome: "Com dado faltando", vale: v => v.situacao !== "retornada" && v.idade >= 80 && v.falta.length > 0 },
+  vencida: { nome: "Passaram do prazo", vale: v => v.situacao === "vencida" },
+  prazo: { nome: "Ainda no prazo", vale: v => v.situacao === "prazo" },
+};
+export const irPara = (id: string) => { const e = document.getElementById(id); if (!e) return; cortinar(() => saltar(document.getElementById(id)!.getBoundingClientRect().top + scrollY - (innerWidth < 900 ? 56 : 78))); };
+
+const relogio = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+export default function Painel() {
+  const [hoje, setHoje] = useState<number | null>(null), [notas, setNotas] = useState<Nota[]>([]), [regras, setRegras] = useState<Regras>(PADRAO);
+  const [fonte, setFonte] = useState<string | null>(null), [erro, setErro] = useState(""), [arrasta, setArrasta] = useState(false), [calmo, setCalmo] = useState(false);
+  const [interno, setInterno] = useState<Interno | null>(null), [idioma, setIdioma] = useState<Idioma>("pt"), [menu, setMenu] = useState<Aba | null>(null), [proposta, setProposta] = useState<Regras>(PADRAO), [ligado, setLigado] = useState(true), [registro, setRegistro] = useState<Linha[]>([]), inicial = useRef<{ notas: Nota[]; regras: Regras; fonte: string | null } | null>(null); fixarIdioma(idioma);
+  const [filtro, setFiltro] = useState<Filtro>("todas"), [fornecedor, setFornecedor] = useState(""), [aberta, setAberta] = useState<string | null>(null);
+  const cortina = useRef<HTMLDivElement>(null), arquivo = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const h = diaDe(new Date()); let c = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    try { c = c || localStorage.getItem("movimento") === "nao"; } catch {}
+    setCalmo(c); try { if (localStorage.getItem("idioma") === "en") setIdioma("en"); setRegistro(JSON.parse(localStorage.getItem("registro") ?? "[]")); } catch {}
+    // A versão interna traz um dados.json ao lado da página. A pública não tem esse arquivo e abre com o exemplo.
+    if (process.env.NEXT_PUBLIC_INTERNO !== "1") { const n = exemplo(h); inicial.current = { notas: n, regras: PADRAO, fonte: null }; setNotas(n); setHoje(h); return; }
+    fetch("./dados.json").then(r => r.json()).then((d: { interno: Interno; regras: Regras; notas: Nota[] }) => { try { const a = JSON.parse(localStorage.getItem("aplicado") ?? "{}"); d.regras = { ...d.regras, ...a.regras }; setLigado(a.ligado ?? d.interno.ligado); } catch { setLigado(d.interno.ligado); } inicial.current = { notas: d.notas, regras: d.regras, fonte: d.interno.legenda }; setInterno(d.interno); setRegras(d.regras); setNotas(d.notas); setFonte(d.interno.legenda); }).catch(() => { const n = exemplo(h); inicial.current = { notas: n, regras: PADRAO, fonte: null }; setNotas(n); }).finally(() => setHoje(h));
+  }, []);
+  const vistas = useMemo(() => (hoje === null ? [] : notas.map(n => ver(n, hoje, regras))), [notas, hoje, regras]);
+
+  const [viva, setViva] = useState<{ alca: Alca; visto: number; hora: string; sumiu: boolean } | null>(null), [espera, setEspera] = useState<Alca | null>(null);
+  const carregar = useCallback(async (f: File, novo: boolean) => {
+    const r = await lerPlanilha(f); if (!r.notas.length) throw new Error("A aba Remessas está vazia");
+    setNotas(r.notas); setRegras(r.regras); setFonte(f.name); if (r.ligado !== null) setLigado(r.ligado); setHoje(diaDe(new Date()));
+    if (novo) { setFiltro("todas"); setFornecedor(""); setAberta(null); scrollTo(0, 0); }
+  }, []);
+  const seguir = useCallback(async (a: Alca, novo: boolean) => {
+    setErro(""); try { const f = await a.getFile(); await carregar(f, novo); setEspera(null); setViva({ alca: a, visto: f.lastModified, hora: relogio(), sumiu: false }); guardar(a); } catch (e) { setErro(e instanceof Error ? e.message : "Não consegui ler o arquivo"); }
+  }, [carregar]);
+  const receber = useCallback(async (f?: File) => {
+    if (!f) return; setErro(""); try { await carregar(f, true); setViva(null); setEspera(null); guardar(null); } catch (e) { setErro(e instanceof Error ? e.message : "Não consegui ler o arquivo"); }
+  }, [carregar]);
+  // Quem já escolheu a planilha uma vez volta direto para ela
+  const pronto = hoje !== null; useEffect(() => { if (pronto) guardada().then(async a => { if (!a) return; if (await liberada(a)) seguir(a, false); else setEspera(a); }); }, [pronto, seguir]);
+  const alca = viva?.alca; useEffect(() => { if (!alca || !viva) return; return vigiar(alca, viva.visto, async f => { await carregar(f, false); setViva(v => v && { ...v, visto: f.lastModified, hora: relogio() }); }, x => setViva(v => (v && v.sumiu !== x ? { ...v, sumiu: x } : v))); }, [alca, carregar]); // eslint-disable-line react-hooks/exhaustive-deps
+  const abrirPlanilha = async () => { if (espera && await liberada(espera, true)) { seguir(espera, true); return; } const a = await escolher(); if (a) seguir(a, true); else if (a === null) arquivo.current?.click(); };
+  useEffect(() => {
+    const so = (e: DragEvent) => e.dataTransfer?.types.includes("Files");
+    const sobre = (e: DragEvent) => { if (so(e)) { e.preventDefault(); setArrasta(true); } }, sai = (e: DragEvent) => { if (!e.relatedTarget) setArrasta(false); };
+    const solta = (e: DragEvent) => { if (so(e)) { e.preventDefault(); setArrasta(false); const f = e.dataTransfer?.files[0], i = e.dataTransfer?.items[0] as unknown as { getAsFileSystemHandle?: () => Promise<Alca | null> } | undefined; if (i?.getAsFileSystemHandle) i.getAsFileSystemHandle().then(a => (a ? seguir(a, true) : receber(f))).catch(() => receber(f)); else receber(f); } };
+    addEventListener("dragover", sobre); addEventListener("dragleave", sai); addEventListener("drop", solta);
+    return () => { removeEventListener("dragover", sobre); removeEventListener("dragleave", sai); removeEventListener("drop", solta); };
+  }, [receber, seguir]);
+
+  // Cortina de entrada, a contagem dos 180 dias
+  useGSAP(() => {
+    if (hoje === null || !cortina.current) return;
+    if (calmo) { gsap.set(cortina.current, { display: "none" }); return; }
+    const n = cortina.current.querySelector("b")!, o = { v: 0 };
+    gsap.timeline().to(o, { v: 180, duration: 1.15, ease: "expo.inOut", onUpdate: () => { n.textContent = String(Math.round(o.v)); } })
+      .to(n, { yPercent: -115, duration: .55, ease: "expo.in" }, "-=.12").to(".cortina i", { scaleY: 0, duration: .95, ease: "expo.inOut", stagger: { each: .055, from: "end" } }, "-=.4").set(cortina.current, { display: "none" });
+  }, { dependencies: [hoje !== null] });
+  useEffect(() => { if (hoje !== null && !calmo) return ligarRolagem(); }, [hoje, calmo]);
+  useEffect(() => { document.fonts?.ready.then(() => ScrollTrigger.refresh()); }, [vistas]);
+
+  useEffect(() => { document.documentElement.lang = idioma === "en" ? "en" : "pt-BR"; }, [idioma]);
+  useEffect(() => setProposta(regras), [regras]);
+  // O que foi aplicado pelo menu passa a valer no painel inteiro
+  const aplicou = (m: { regras?: Regras; ligado?: boolean }) => { if (m.regras) { setRegras(m.regras); if (inicial.current) inicial.current.regras = m.regras; } if (m.ligado !== undefined) setLigado(m.ligado); try { const a = JSON.parse(localStorage.getItem("aplicado") ?? "{}"); localStorage.setItem("aplicado", JSON.stringify({ ...a, ...m })); } catch {} };
+  const trocaIdioma = (i: Idioma) => { setIdioma(i); try { localStorage.setItem("idioma", i); } catch {} }, registra = (l: Linha[]) => { setRegistro(l); try { localStorage.setItem("registro", JSON.stringify(l.slice(0, 60))); } catch {} };
+  const voltar = () => { const i = inicial.current; if (i) { setNotas(i.notas); setRegras(i.regras); setFonte(i.fonte); setViva(null); guardar(null); setFornecedor(""); setFiltro("todas"); scrollTo(0, 0); } };
+  const trocaMovimento = () => { const c = !calmo; setCalmo(c); try { localStorage.setItem("movimento", c ? "nao" : "sim"); } catch {} };
+  const mostrar = (f: Filtro, quem = "") => { setFiltro(f); setFornecedor(quem); requestAnimationFrame(() => irPara("notas")); };
+  const nota = vistas.find(v => v.numero === aberta) ?? null;
+
+  return <>
+    <div className="cortina" ref={cortina} aria-hidden="true">{[0, 1, 2, 3, 4, 5].map(i => <i key={i} />)}<span><b>0</b></span></div>
+    <input ref={arquivo} type="file" accept=".xlsx" hidden onChange={e => { receber(e.target.files?.[0]); e.target.value = ""; }} />
+    <div inert={menu !== null} key={idioma}><Topo calmo={calmo} aoTrocar={trocaMovimento} aoAbrir={abrirPlanilha} aoMenu={() => setMenu("")} aberto={menu !== null} />
+    {hoje !== null && <main>
+      <Abertura viva={viva} pendente={espera?.name ?? ""} vistas={vistas} calmo={calmo} fonte={fonte} hoje={hoje} mostrar={mostrar} aoAbrir={abrirPlanilha} />
+      <Prazo vistas={vistas} calmo={calmo} abrir={setAberta} />
+      <Fila r={proposta} setR={setProposta} aplicar={interno ? () => setMenu("automacao") : undefined} notas={notas} regras={regras} hoje={hoje} calmo={calmo} abrir={setAberta} />
+      <Fornecedores vistas={vistas} calmo={calmo} mostrar={mostrar} />
+      <Notas vistas={vistas} filtro={filtro} setFiltro={setFiltro} fornecedor={fornecedor} setFornecedor={setFornecedor} abrir={setAberta} travado={!!nota || menu !== null} calmo={calmo} />
+    </main>}
+    <Rodape viva={!!viva} fonte={fonte} regras={regras} aoAbrir={abrirPlanilha} voltar={voltar} /></div>
+    {!calmo && <Rastro />}
+    {menu !== null && hoje !== null && <Menu vistas={vistas} regras={regras} hoje={hoje} calmo={calmo} interno={interno} marca={interno?.marca ?? MARCA} fechar={() => setMenu(null)} comeco={menu} proposta={proposta} propor={setProposta} ligado={ligado} aplicou={aplicou} idioma={idioma} trocarIdioma={trocaIdioma} trocarMovimento={trocaMovimento} aoAbrir={abrirPlanilha} voltar={voltar} registro={registro} registrar={registra} />}
+    {nota && hoje !== null && <Ficha nota={nota} hoje={hoje} regras={regras} calmo={calmo} fechar={() => setAberta(null)} />}
+    {arrasta && <div className="solte"><p>{t("Solte a planilha aqui")}</p></div>}
+    {erro && <div className="erro" role="alert"><span>{t("{0}. Confira se é a planilha de retornos em .xlsx.", t(erro))}</span><button onClick={() => setErro("")}>{t("Fechar")}</button></div>}
+  </>;
+}
