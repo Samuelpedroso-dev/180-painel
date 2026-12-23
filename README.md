@@ -16,6 +16,7 @@ O site abre com dados inventados. Ao escolher a planilha de retornos em .xlsx, p
 |---|---|
 | Hoje | Quantas notas cobrar, quantas vencem, quais nunca foram cobradas e quais dependem de uma pessoa |
 | Prazo | Onde cada nota está nos 180 dias |
+| Panorama | Retorno, situação, saldo por idade e fornecedor, tipo de remessa, vencimentos por mês e o que acontece se nenhuma nota voltar |
 | Fila | Se o limite diário dá conta, com simulação de 20 dias úteis |
 | Fornecedores | Quem concentra as notas em aberto |
 | Notas | Busca, filtros, ordenação, ficha de cada nota e cópia para o Excel |

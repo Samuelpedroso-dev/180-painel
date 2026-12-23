@@ -6,7 +6,7 @@ import { exemplo } from "@/lib/exemplo"; import { gravar, ler, lerJson } from "@
 import { escolher, guardada, guardar, liberada, vigiar, type Alca } from "@/lib/aovivo"; import { lerPlanilha } from "@/lib/planilha"; import { MARCA, type Marca } from "@/lib/email";
 export type Interno = { destino: string; ponte: string; prefixo: string; ligado: boolean; conector: string; minutos: number; legenda: string; marca: Marca };
 import { gsap, ScrollTrigger, useGSAP } from "./gsap";
-import { cortinar, ligarRolagem, saltar } from "./rolagem"; import Rastro from "./Rastro"; import Topo from "./Topo"; import Abertura from "./Abertura"; import Prazo from "./Prazo"; import Fila from "./Fila"; import type { Aba, Linha } from "./Menu"; import { fixarIdioma, type Idioma } from "@/lib/idioma"; import Fornecedores from "./Fornecedores"; import Notas from "./Notas"; import Rodape from "./Rodape";
+import { cortinar, ligarRolagem, saltar } from "./rolagem"; import Rastro from "./Rastro"; import Topo from "./Topo"; import Abertura from "./Abertura"; import Prazo from "./Prazo"; import Panorama from "./Panorama"; import Fila from "./Fila"; import type { Aba, Linha } from "./Menu"; import { fixarIdioma, type Idioma } from "@/lib/idioma"; import Fornecedores from "./Fornecedores"; import Notas from "./Notas"; import Rodape from "./Rodape";
 // O que não aparece na abertura chega depois, em arquivos separados
 const Menu = dynamic(() => import("./Menu"), { ssr: false }), Ficha = dynamic(() => import("./Ficha"), { ssr: false }), Tradicional = dynamic(() => import("./Tradicional"), { ssr: false });
 export type Modo = "cinema" | "tradicional";
@@ -94,11 +94,12 @@ export default function Painel() {
   return <>
     <div className="cortina" ref={cortina} aria-hidden="true">{[0, 1, 2, 3, 4, 5].map(i => <i key={i} />)}<span><b>0</b></span></div>
     <input ref={arquivo} type="file" accept=".xlsx" hidden onChange={e => { receber(e.target.files?.[0]); e.target.value = ""; }} />
-    {bi ? <div inert={menu !== null} key={idioma}>{hoje !== null && <Tradicional vistas={vistas} hoje={hoje} prazo={regras.prazo} viva={viva} fonte={fonte} pendente={espera?.name ?? ""} calmo={calmo} abrir={setAberta} aoAbrir={abrirPlanilha} aoMenu={() => setMenu("")} aberto={menu !== null} />}</div>
+    {bi ? <div inert={menu !== null} key={idioma}>{hoje !== null && <Tradicional vistas={vistas} hoje={hoje} regras={regras} viva={viva} fonte={fonte} pendente={espera?.name ?? ""} calmo={calmo} abrir={setAberta} aoAbrir={abrirPlanilha} aoMenu={() => setMenu("")} aberto={menu !== null} />}</div>
     : <div inert={menu !== null} key={idioma}><Topo calmo={calmo} aoTrocar={trocaMovimento} aoAbrir={abrirPlanilha} aoMenu={() => setMenu("")} aberto={menu !== null} />
     {hoje !== null && <main>
       <Abertura viva={viva} pendente={espera?.name ?? ""} vistas={vistas} calmo={calmo} fonte={fonte} hoje={hoje} mostrar={mostrar} aoAbrir={abrirPlanilha} />
       <Prazo vistas={vistas} calmo={calmo} abrir={setAberta} />
+      <Panorama vistas={vistas} hoje={hoje} prazo={regras.prazo} calmo={calmo} abrir={setAberta} />
       <Fila r={proposta} setR={setProposta} aplicar={interno ? aplicar : undefined} notas={notas} regras={regras} hoje={hoje} calmo={calmo} abrir={setAberta} />
       <Fornecedores vistas={vistas} calmo={calmo} mostrar={mostrar} />
       <Notas vistas={vistas} filtro={filtro} setFiltro={setFiltro} fornecedor={fornecedor} setFornecedor={setFornecedor} abrir={setAberta} travado={!!nota || menu !== null} calmo={calmo} />

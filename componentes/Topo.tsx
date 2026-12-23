@@ -2,7 +2,7 @@
 import { t } from "@/lib/idioma";
 import { useEffect, useRef, useState } from "react";
 import { irPara } from "./Painel";
-export const SECOES = [["hoje", "Hoje"], ["prazo", "Prazo"], ["fila", "Fila"], ["fornecedores", "Fornecedores"], ["notas", "Notas"]] as const;
+export const SECOES = [["hoje", "Hoje"], ["prazo", "Prazo"], ["panorama", "Panorama"], ["fila", "Fila"], ["fornecedores", "Fornecedores"], ["notas", "Notas"]] as const;
 export const Marca = () => <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 3h12v6h6v12H9v-6H3z" fill="currentColor" /><path d="M9 15V9h6" fill="none" stroke="var(--furo,#fff)" strokeWidth="2.4" /></svg>;
 export default function Topo({ calmo, aoTrocar, aoAbrir, aoMenu, aberto }: { calmo: boolean; aoTrocar: () => void; aoAbrir: () => void; aoMenu: () => void; aberto: boolean }) {
   const barra = useRef<HTMLDivElement>(null), [atual, setAtual] = useState("hoje"), [menu, setMenu] = useState(false);
