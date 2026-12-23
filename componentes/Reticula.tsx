@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 export default function Reticula({ valor, cor, calmo }: { valor: number; cor: string; calmo: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null), muda = useRef<(v: number, c: string) => void>(() => {});
   useEffect(() => {
-    const c = ref.current!, x = c.getContext("2d")!; let w = 0, h = 0, P = 11, q = 0, visto = true, atual = valor, tinta = cor, velha = cor, n = 0, antes = performance.now(), sobra = 0, t = 0;
+    const c = ref.current!, x = c.getContext("2d")!; let w = 0, h = 0, P = 11, q = 0, visto = true, atual = valor, tinta = cor, velha = cor, marca: CanvasGradient | null = null, n = 0, antes = performance.now(), sobra = 0, t = 0;
     let X = new Float32Array(0), Y = X, R = X, VR = X, A = X, DX = X, DY = X, VX = X, VY = X, D = X, SX = X, CY = X, onda = 1e9, novaCor = new Uint8Array(0); const m = { x: -999, y: -999, vx: 0, vy: 0 }, foco = { x: 0, y: 0 };
     const alvo = () => {
       const o = document.createElement("canvas"), W = o.width = Math.max(1, Math.round(w / P)) * 4, H = o.height = Math.max(1, Math.round(h / P)) * 4, g = o.getContext("2d", { willReadFrequently: true })!;
@@ -13,7 +13,7 @@ export default function Reticula({ valor, cor, calmo }: { valor: number; cor: st
       const d = g.getImageData(0, 0, W, H).data, cols = W / 4; for (let i = 0; i < n; i++) { const cx = (i % cols) * 4, cy = Math.floor(i / cols) * 4; let a = 0; for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) a += d[((cy + j) * W + cx + k) * 4 + 3]; A[i] = a / 4080; }
     };
     const parte = (fx: number, fy: number) => { foco.x = fx; foco.y = fy; onda = 0; for (let i = 0; i < n; i++) D[i] = Math.hypot(X[i] - fx, Y[i] - fy); novaCor.fill(0); };
-    const monta = () => {
+    const monta = () => { marca = null;
       const b = c.getBoundingClientRect(), d = Math.min(devicePixelRatio, 2); w = c.clientWidth; h = c.clientHeight; if (!w || !h || !b) return; P = w < 480 ? 8 : 11; c.width = w * d; c.height = h * d; x.setTransform(d, 0, 0, d, 0, 0);
       const cols = Math.max(1, Math.round(w / P)), lin = Math.max(1, Math.round(h / P)); n = cols * lin; [X, Y, R, VR, A, DX, DY, VX, VY, D] = Array.from({ length: 10 }, () => new Float32Array(n)); novaCor = new Uint8Array(n);
       for (let i = 0; i < n; i++) { X[i] = ((i % cols) + .5) * P; Y[i] = (Math.floor(i / cols) + .5) * P; } alvo(); if (calmo) { R.set(A); novaCor.fill(1); pinta(); } else parte(w / 2, h / 2);
@@ -30,7 +30,7 @@ export default function Reticula({ valor, cor, calmo }: { valor: number; cor: st
       x.clearRect(0, 0, w, h); const cheio = new Path2D(), antigo = new Path2D(), fundo = new Path2D(), cols = Math.max(1, Math.round(w / P)), lin = Math.ceil(n / cols); if (SX.length !== cols) SX = new Float32Array(cols); if (CY.length !== lin) CY = new Float32Array(lin); for (let i = 0; i < cols; i++) SX[i] = Math.sin((i + .5) * P * .012 + t * 1.1); for (let i = 0; i < lin; i++) CY[i] = Math.cos((i + .5) * P * .014 - t * .7);
       for (let i = 0; i < n; i++) { const o = calmo ? 0 : SX[i % cols] * CY[Math.floor(i / cols)], estica = 1 + Math.min(.35, Math.abs(VX[i]) * .03 + Math.abs(VY[i]) * .03), r = Math.max(0, R[i]) * P * (.54 + o * .1) * estica, px = X[i] + DX[i], py = Y[i] + DY[i];
         if (r > .7) { const k = novaCor[i] ? cheio : antigo; k.moveTo(px + r, py); k.arc(px, py, r, 0, 6.3); } else { const k = 1 + o * .45; fundo.moveTo(px + k, py); fundo.arc(px, py, k, 0, 6.3); } }
-      x.fillStyle = "rgba(255,255,255,.2)"; x.fill(fundo); x.fillStyle = velha; x.fill(antigo); x.fillStyle = tinta; x.fill(cheio);
+      x.fillStyle = "rgba(255,255,255,.2)"; x.fill(fundo); if (!marca) { marca = x.createLinearGradient(w * .1, h, w * .9, 0); marca.addColorStop(0, "#2f9be0"); marca.addColorStop(.5, "#62bbf0"); marca.addColorStop(1, "#b4e1fb"); } x.fillStyle = marca; x.fill(antigo); x.fill(cheio);
     };
     const laco = (agora: number) => { sobra = Math.min(50, sobra + agora - antes); antes = agora; while (sobra >= 16) { passo(); sobra -= 16.67; } pinta(); q = visto && !calmo ? requestAnimationFrame(laco) : 0; };
     muda.current = (v, k) => { velha = tinta; tinta = k; if (v !== atual || velha !== k) { atual = v; alvo(); if (!calmo) parte(m.x < -900 ? w / 2 : Math.min(w, Math.max(0, m.x)), m.x < -900 ? h / 2 : Math.min(h, Math.max(0, m.y))); } if (calmo) { R.set(A); pinta(); } };
