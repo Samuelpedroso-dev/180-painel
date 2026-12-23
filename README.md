@@ -28,7 +28,9 @@ O site abre com dados inventados. Ao escolher a planilha de retornos em .xlsx, p
 | Envios | Disparar cobranças, desligado nesta versão pública |
 | Automação | Ligar, pausar e mudar o limite diário |
 | Histórico | Ver os comandos enviados por este navegador |
-| Preferências | Idioma, animações e dados |
+| Preferências | Visual cinematográfico ou tradicional, idioma, animações e dados |
+
+O visual tradicional é um painel de BI com pizzas, colunas e tabela, em que clicar numa fatia filtra o resto. As preferências ficam guardadas no navegador, em `lib/preferencias.ts`.
 
 Os textos ficam em português no código e a tradução para o inglês em `lib/idioma.ts`.
 

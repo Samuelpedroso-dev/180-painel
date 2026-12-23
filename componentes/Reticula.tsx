@@ -5,7 +5,7 @@ export default function Reticula({ valor, cor, calmo }: { valor: number; cor: st
   const ref = useRef<HTMLCanvasElement>(null), muda = useRef<(v: number, c: string) => void>(() => {});
   useEffect(() => {
     const c = ref.current!, x = c.getContext("2d")!; let w = 0, h = 0, P = 11, q = 0, visto = true, atual = valor, tinta = cor, velha = cor, n = 0, antes = performance.now(), sobra = 0, t = 0;
-    let X = new Float32Array(0), Y = X, R = X, VR = X, A = X, DX = X, DY = X, VX = X, VY = X, D = X, onda = 1e9, novaCor = new Uint8Array(0); const m = { x: -999, y: -999, vx: 0, vy: 0 }, foco = { x: 0, y: 0 };
+    let X = new Float32Array(0), Y = X, R = X, VR = X, A = X, DX = X, DY = X, VX = X, VY = X, D = X, SX = X, CY = X, onda = 1e9, novaCor = new Uint8Array(0); const m = { x: -999, y: -999, vx: 0, vy: 0 }, foco = { x: 0, y: 0 };
     const alvo = () => {
       const o = document.createElement("canvas"), W = o.width = Math.max(1, Math.round(w / P)) * 4, H = o.height = Math.max(1, Math.round(h / P)) * 4, g = o.getContext("2d", { willReadFrequently: true })!;
       const s0 = String(atual); let s = H * 1.1; g.font = `900 ${s}px "Inter Tight Variable",Arial`; const l = g.measureText(s0).width; if (l > W * .96) s *= (W * .96) / l;
@@ -27,8 +27,8 @@ export default function Reticula({ valor, cor, calmo }: { valor: number; cor: st
       }
     };
     const pinta = () => {
-      x.clearRect(0, 0, w, h); const cheio = new Path2D(), antigo = new Path2D(), fundo = new Path2D();
-      for (let i = 0; i < n; i++) { const o = calmo ? 0 : Math.sin(X[i] * .012 + t * 1.1) * Math.cos(Y[i] * .014 - t * .7), estica = 1 + Math.min(.35, Math.abs(VX[i]) * .03 + Math.abs(VY[i]) * .03), r = Math.max(0, R[i]) * P * (.54 + o * .1) * estica, px = X[i] + DX[i], py = Y[i] + DY[i];
+      x.clearRect(0, 0, w, h); const cheio = new Path2D(), antigo = new Path2D(), fundo = new Path2D(), cols = Math.max(1, Math.round(w / P)), lin = Math.ceil(n / cols); if (SX.length !== cols) SX = new Float32Array(cols); if (CY.length !== lin) CY = new Float32Array(lin); for (let i = 0; i < cols; i++) SX[i] = Math.sin((i + .5) * P * .012 + t * 1.1); for (let i = 0; i < lin; i++) CY[i] = Math.cos((i + .5) * P * .014 - t * .7);
+      for (let i = 0; i < n; i++) { const o = calmo ? 0 : SX[i % cols] * CY[Math.floor(i / cols)], estica = 1 + Math.min(.35, Math.abs(VX[i]) * .03 + Math.abs(VY[i]) * .03), r = Math.max(0, R[i]) * P * (.54 + o * .1) * estica, px = X[i] + DX[i], py = Y[i] + DY[i];
         if (r > .7) { const k = novaCor[i] ? cheio : antigo; k.moveTo(px + r, py); k.arc(px, py, r, 0, 6.3); } else { const k = 1 + o * .45; fundo.moveTo(px + k, py); fundo.arc(px, py, k, 0, 6.3); } }
       x.fillStyle = "#c4c4c4"; x.fill(fundo); x.fillStyle = velha; x.fill(antigo); x.fillStyle = tinta; x.fill(cheio);
     };

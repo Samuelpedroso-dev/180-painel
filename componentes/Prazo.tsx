@@ -1,6 +1,6 @@
 "use client";
 import { t } from "@/lib/idioma";
-import { useMemo, useRef } from "react";
+import { memo, useMemo, useRef } from "react";
 import { type Vista } from "@/lib/regras";
 import { ScrollTrigger, gsap, useGSAP } from "./gsap";
 const FASES = [
@@ -11,7 +11,8 @@ const FASES = [
   { de: 181, ate: 999, nome: "Fora do prazo", diz: "Não cobra mais sozinho. Uma pessoa trata com o fiscal.", fundo: "#111111", tinta: "#ffffff" },
 ];
 const FIM = 210;
-export default function Prazo({ vistas, calmo, abrir }: { vistas: Vista[]; calmo: boolean; abrir: (n: string) => void }) {
+export default memo(Prazo);
+function Prazo({ vistas, calmo, abrir }: { vistas: Vista[]; calmo: boolean; abrir: (n: string) => void }) {
   const raiz = useRef<HTMLElement>(null), trilho = useRef<HTMLDivElement>(null), janela = useRef<HTMLDivElement>(null);
   const abertas = useMemo(() => vistas.filter(v => v.situacao !== "retornada"), [vistas]);
   const colunas = useMemo(() => { const m = new Map<number, Vista[]>(); for (const v of abertas) { const d = Math.min(FIM, Math.max(0, v.idade)); m.set(d, [...(m.get(d) ?? []), v]); } return [...m].sort((a, b) => a[0] - b[0]); }, [abertas]);
@@ -22,7 +23,7 @@ export default function Prazo({ vistas, calmo, abrir }: { vistas: Vista[]; calmo
     const lido = { v: 0 }, assenta = gsap.delayedCall(.12, () => { const o = { v: lido.v }; gsap.to(o, { v: Math.round(lido.v), duration: .35, ease: "power3.out", id: "assenta", onUpdate: () => gira(o.v) }); }).pause();
     const gira = (bruto: number) => { const w = Math.min(1, Math.max(0, (bruto % 1 - .3) / .4)), v = Math.floor(bruto) + w * w * (3 - 2 * w); const u = v % 10, sobe = Math.max(0, u - 9), de = Math.floor(v / 10) % 10 + sobe, ce = Math.floor(v / 100) + (de > 9 ? de - 9 : 0); [ce, de, u].forEach((k, j) => { rolos[j].style.setProperty("--k", String(calmo ? Math.floor(k) : k)); }); rolos[0].classList.toggle("fora", v < 99.5); rolos[1].classList.toggle("fora", v < 9.5); };
     const mostra = (p: number) => { const dia = Math.round(p * FIM); if (calmo) gira(dia); else { gsap.getById("assenta")?.kill(); lido.v = p * FIM; gira(lido.v); assenta.restart(true); } if (dia === antes) return; antes = dia; q("[data-dia]").textContent = String(dia);
-      for (const c of cols) { const ja = Number(c.dataset.d) <= dia; if (ja === c.classList.contains("passou")) continue; c.classList.toggle("passou", ja); if (!calmo) gsap.fromTo(c.children, ja ? { scale: .62, y: 0 } : { scale: 1 }, ja ? { keyframes: { scale: [.62, 1.12, 1], y: [0, -16, 0] }, duration: .55, ease: "power2.out", stagger: { amount: Math.min(.22, c.children.length * .03) }, overwrite: true } : { scale: .62, duration: .35, ease: "power3.out", overwrite: true }); }
+      for (const c of cols) { const ja = Number(c.dataset.d) <= dia; if (ja === c.classList.contains("passou")) continue; c.classList.toggle("passou", ja); if (!calmo) { const n = c.children.length, total = Math.min(220, n * 30); [...c.children].forEach((e, i) => { e.getAnimations().forEach(a => { if (!(a instanceof CSSTransition)) a.cancel(); }); if (ja) e.animate([{ transform: "scale(.62)" }, { transform: "translateY(-16px) scale(1.12)" }, { transform: "none" }], { duration: 550, delay: (i / n) * total, easing: "ease-out", fill: "backwards" }); else e.animate([{ transform: "none" }, { transform: "scale(.62)" }], { duration: 350, easing: "cubic-bezier(.2,.8,.3,1)" }); }); } }
       const f = FASES.findIndex(x => dia >= x.de && dia <= x.ate); if (f !== fase) { fase = f; const x = FASES[f]; const pri = antes === 0 && !onda; onda?.progress(1); if (calmo || pri) { s.style.setProperty("--fundo", x.fundo); s.style.setProperty("--tinta", x.tinta); onda = gsap.to({}, { duration: 0 }); } else { ola.style.background = x.fundo; s.style.setProperty("--tinta", x.tinta); const o = { r: 0 }; onda = gsap.to(o, { r: Math.hypot(innerWidth / 2, innerHeight) + 20, duration: .8, ease: "expo.inOut", onUpdate: () => { ola.style.clipPath = `circle(${o.r}px at 50% 100%)`; }, onComplete: () => { s.style.setProperty("--fundo", x.fundo); ola.style.clipPath = "circle(0px at 50% 100%)"; } }); } q("[data-fase]").textContent = t(x.nome); q("[data-diz]").textContent = t(x.diz); q("[data-conta]").textContent = t(contas[f] === 1 ? "{0} nota neste trecho" : "{0} notas neste trecho", contas[f]);
         if (!calmo) gsap.fromTo(s.querySelectorAll("[data-fase],[data-diz]"), { yPercent: 70, rotate: 2.5, opacity: 0 }, { yPercent: 0, rotate: 0, opacity: 1, duration: .85, ease: "expo.out", stagger: .07, overwrite: true, transformOrigin: "0% 100%" }); } };
     const para = () => solta(0); mostra(0);

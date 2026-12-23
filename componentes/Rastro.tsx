@@ -35,13 +35,13 @@ export default function Rastro() {
       fixo = idade === null ? null : rgb(CORES[nivelDe(idade)]); raioAlvo = d || el?.closest?.("a,button,input,select,label") ? 1 : 0;
       e.textContent = idade === null ? "" : idade + " dias"; e.style.opacity = idade === null ? "0" : "1"; acorda();
     };
-    let rola = 0; const rolou = () => { if (viu && !rola) rola = requestAnimationFrame(() => { rola = 0; le(document.elementFromPoint(alvo.x, alvo.y)); }); };
+    let rola = 0; const rolou = () => { if (viu && !rola) rola = window.setTimeout(() => { rola = 0; le(document.elementFromPoint(alvo.x, alvo.y)); }, 60); };
     const move = (ev: PointerEvent) => {
       if (ev.pointerType === "touch") return; alvo.x = ev.clientX; alvo.y = ev.clientY; if (!viu) { viu = true; p.forEach(q => Object.assign(q, alvo)); }
       le(ev.target as Element | null);
     };
     addEventListener("scroll", rolou, { passive: true }); const aperta = () => { toque = 1; acorda(); }, vigia = setInterval(() => { if (e.style.opacity === "1") rolou(); }, 250); addEventListener("pointerdown", aperta); addEventListener("pointermove", move, { passive: true }); addEventListener("resize", ajusta);
-    return () => { clearInterval(vigia); removeEventListener("pointerdown", aperta); cancelAnimationFrame(rola); removeEventListener("scroll", rolou); removeEventListener("pointermove", move); removeEventListener("resize", ajusta); cancelAnimationFrame(vivo); };
+    return () => { clearInterval(vigia); removeEventListener("pointerdown", aperta); clearTimeout(rola); removeEventListener("scroll", rolou); removeEventListener("pointermove", move); removeEventListener("resize", ajusta); cancelAnimationFrame(vivo); };
   }, []);
   return <><canvas ref={tela} className="rastro" aria-hidden="true" /><div ref={etiqueta} className="etiqueta" aria-hidden="true" /></>;
 }

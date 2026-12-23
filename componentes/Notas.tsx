@@ -1,11 +1,12 @@
 "use client";
 import { t } from "@/lib/idioma";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { CORES, NOMES, data, reais, type Vista } from "@/lib/regras";
 import { FILTROS, type Filtro } from "./Painel"; import { gsap, useGSAP } from "./gsap";
 type Campo = "numero" | "fornecedor" | "idade" | "restam" | "saldo" | "envios"; const COLS: [Campo, string][] = [["numero", "Nota"], ["fornecedor", "Fornecedor"], ["idade", "Dias"], ["restam", "Limite"], ["saldo", "Saldo"], ["envios", "Cobranças"]];
 const limpo = (x: string) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-export default function Notas({ vistas, filtro, setFiltro, fornecedor, setFornecedor, abrir, travado, calmo }: { calmo: boolean; vistas: Vista[]; filtro: Filtro; setFiltro: (f: Filtro) => void; fornecedor: string; setFornecedor: (f: string) => void; abrir: (n: string) => void; travado: boolean }) {
+export default memo(Notas);
+function Notas({ vistas, filtro, setFiltro, fornecedor, setFornecedor, abrir, travado, calmo }: { calmo: boolean; vistas: Vista[]; filtro: Filtro; setFiltro: (f: Filtro) => void; fornecedor: string; setFornecedor: (f: string) => void; abrir: (n: string) => void; travado: boolean }) {
   const [busca, setBusca] = useState(""), [campo, setCampo] = useState<Campo>("idade"), [desce, setDesce] = useState(true), [quantas, setQuantas] = useState(25), [copiou, setCopiou] = useState(""), caixa = useRef<HTMLInputElement>(null);
   useEffect(() => { const tecla = (e: KeyboardEvent) => { if (e.key === "/" && !travado && !/INPUT|SELECT|TEXTAREA/.test((e.target as Element).tagName)) { e.preventDefault(); caixa.current?.focus(); } }; addEventListener("keydown", tecla); return () => removeEventListener("keydown", tecla); }, [travado]);
   useEffect(() => setQuantas(25), [filtro, fornecedor, busca]);

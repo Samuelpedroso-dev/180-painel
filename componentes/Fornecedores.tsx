@@ -1,10 +1,11 @@
 "use client";
 import { t } from "@/lib/idioma";
-import { useMemo, useRef, useState } from "react";
+import { memo, useMemo, useRef, useState } from "react";
 import { CORES, reais, type Vista } from "@/lib/regras";
 import { gsap, Flip, useGSAP } from "./gsap"; import Titulo from "./Titulo"; import type { Filtro } from "./Painel";
 type Ordem = "notas" | "saldo" | "velha"; const ORDENS: [Ordem, string][] = [["notas", "Mais notas"], ["saldo", "Maior saldo"], ["velha", "Mais antiga"]];
-export default function Fornecedores({ vistas, calmo, mostrar }: { vistas: Vista[]; calmo: boolean; mostrar: (f: Filtro, quem: string) => void }) {
+export default memo(Fornecedores);
+function Fornecedores({ vistas, calmo, mostrar }: { vistas: Vista[]; calmo: boolean; mostrar: (f: Filtro, quem: string) => void }) {
   const [ordem, setOrdem] = useState<Ordem>("notas"), [todos, setTodos] = useState(false), raiz = useRef<HTMLElement>(null), antes = useRef<ReturnType<typeof Flip.getState> | null>(null);
   const lista = useMemo(() => { const m = new Map<string, Vista[]>(); for (const v of vistas) if (v.situacao !== "retornada") m.set(v.fornecedor, [...(m.get(v.fornecedor) ?? []), v]);
     return [...m].map(([nome, l]) => ({ nome, l: [...l].sort((a, b) => b.idade - a.idade), saldo: l.reduce((s, v) => s + v.saldo, 0), velha: Math.max(...l.map(v => v.idade)) })); }, [vistas]);
