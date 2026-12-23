@@ -7,6 +7,7 @@ import { escolher, guardada, guardar, liberada, vigiar, type Alca } from "@/lib/
 export type Interno = { destino: string; envia?: string; ponte: string; prefixo: string; ligado: boolean; conector: string; minutos: number; legenda: string; marca: Marca; links?: Links };
 import { LINKS, abrirFora, type Links } from "@/lib/links";
 import { COMANDO, EMPRESA, eu, sair as fecharConta, type Conta } from "@/lib/empresa"; import Carga from "./Carga"; import Entrada from "./Entrada";
+import { NUVEM, PrecisaEntrar, conectar, entrarMicrosoft, esquecer } from "@/lib/nuvem";
 import { gsap, ScrollTrigger, useGSAP } from "./gsap";
 import { cortinar, ligarRolagem, saltar } from "./rolagem"; import Rastro from "./Rastro"; import Topo, { LOGO, LOGO_BRANCO, Simbolo } from "./Topo"; import Abertura from "./Abertura"; import Prazo from "./Prazo"; import Panorama from "./Panorama"; import Fila from "./Fila"; import type { Aba, Linha } from "./Menu"; import { fixarIdioma, type Idioma } from "@/lib/idioma"; import Fornecedores from "./Fornecedores"; import Notas from "./Notas"; import Rodape from "./Rodape";
 // O que não aparece na abertura chega depois, em arquivos separados
@@ -68,13 +69,17 @@ export default function Painel() {
   // Na versão da empresa a conta vem antes. A sessão é conferida de novo ao voltar para a aba, porque o nível pode mudar
   useEffect(() => { if (!EMPRESA) return; let vivo = true; const olha = () => eu().then(c => { if (vivo) setConta(v => (v?.email === c?.email && v?.nivel === c?.nivel ? v : c)); }).catch(e => { if (vivo) setErro((e as Error).message); }).finally(() => { if (vivo) setPorta(false); }); olha();
     const volta = () => { if (!document.hidden) olha(); }, r = setInterval(volta, 600000); document.addEventListener("visibilitychange", volta); return () => { vivo = false; clearInterval(r); document.removeEventListener("visibilitychange", volta); }; }, []);
-  const sairDaConta = async () => { try { await fecharConta(); } catch {} setMenu(null); setAberta(null); setViva(null); setNotas([]); setHoje(null); setOlhou(false); setConta(null); };
-  const pronto = EMPRESA ? !!conta : hoje !== null; useEffect(() => { if (pronto) guardada().then(async a => { if (!a) return; if (await liberada(a)) await seguir(a); else setEspera(a); }).finally(() => setOlhou(true)); }, [pronto, seguir]);
-  const alca = viva?.alca; useEffect(() => { if (!alca || !viva) return; return vigiar(alca, viva.visto, async f => { await carregar(f, false); setViva(v => v && { ...v, visto: f.lastModified, hora: relogio() }); }, x => setViva(v => (v && v.sumiu !== x ? { ...v, sumiu: x } : v))); }, [alca, carregar]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [pede, setPede] = useState(false), [tentativa, setTentativa] = useState(0);
+  // Na empresa a planilha vem sempre da web, sem escolher arquivo
+  useEffect(() => { if (!EMPRESA || !conta || viva) return; if (!NUVEM) { setOlhou(true); return; } let vivo = true; setLendo(true); setPede(false); setErro(""); conectar(conta.email).then(async a => { if (a && vivo) { await seguir(a); setOlhou(true); } }).catch(e => { if (!vivo) return; if (e instanceof PrecisaEntrar) setPede(true); setErro((e as Error).message); setLendo(false); setOlhou(true); }); return () => { vivo = false; }; }, [conta, tentativa]); // eslint-disable-line react-hooks/exhaustive-deps
+  const verExemplo = () => { const h = diaDe(new Date()); setErro(""); setNotas(exemplo(h)); setFonte(null); setHoje(h); };
+  const sairDaConta = async () => { esquecer(); try { await fecharConta(); } catch {} setMenu(null); setAberta(null); setViva(null); setNotas([]); setHoje(null); setOlhou(false); setConta(null); };
+  const pronto = !EMPRESA && hoje !== null; useEffect(() => { if (pronto) guardada().then(async a => { if (!a) return; if (await liberada(a)) await seguir(a); else setEspera(a); }).finally(() => setOlhou(true)); }, [pronto, seguir]);
+  const alca = viva?.alca; useEffect(() => { if (!alca || !viva) return; return vigiar(alca, viva.visto, async f => { await carregar(f, false); setViva(v => v && { ...v, visto: f.lastModified, hora: relogio() }); }, x => setViva(v => (v && v.sumiu !== x ? { ...v, sumiu: x } : v)), EMPRESA ? 6000 : undefined); }, [alca, carregar]); // eslint-disable-line react-hooks/exhaustive-deps
   // Com planilha oficial, o botão abre ela no Excel. Sem ela, escolhe um arquivo do computador.
   const links = interno?.links ?? LINKS, abrirBase = links ? () => abrirFora(links.principal) : null;
-  const abrirPlanilha = async () => { if (espera && await liberada(espera, true)) { seguir(espera, true); return; } const a = await escolher(); if (a) seguir(a, true); else if (a === null) arquivo.current?.click(); };
-  useEffect(() => {
+  const abrirPlanilha = async () => { if (EMPRESA) { if (pede) entrarMicrosoft(false, conta?.email); else if (NUVEM) setTentativa(n => n + 1); else abrirBase?.(); return; } if (espera && await liberada(espera, true)) { seguir(espera, true); return; } const a = await escolher(); if (a) seguir(a, true); else if (a === null) arquivo.current?.click(); };
+  useEffect(() => { if (EMPRESA) return;
     const so = (e: DragEvent) => e.dataTransfer?.types.includes("Files");
     const sobre = (e: DragEvent) => { if (so(e)) { e.preventDefault(); setArrasta(true); } }, sai = (e: DragEvent) => { if (!e.relatedTarget) setArrasta(false); };
     const solta = (e: DragEvent) => { if (so(e)) { e.preventDefault(); setArrasta(false); const f = e.dataTransfer?.files[0], i = e.dataTransfer?.items[0] as unknown as { getAsFileSystemHandle?: () => Promise<Alca | null> } | undefined; if (i?.getAsFileSystemHandle) i.getAsFileSystemHandle().then(a => (a ? seguir(a, true) : receber(f))).catch(() => receber(f)); else receber(f); } };
@@ -109,7 +114,7 @@ export default function Painel() {
   const [vez, setVez] = useState(0), aoMarca = () => { if (!LOGO) { saltar(0); return; } if (carga) return; setVez(v => v + 1); setCarga(true); setTimeout(() => saltar(0), 350); };
   const [cobrar, setCobrar] = useState(""), nota = vistas.find(v => v.numero === aberta) ?? null;
 
-  if (EMPRESA && (!conta || hoje === null)) return <><input ref={arquivo} type="file" accept=".xlsx" hidden onChange={e => { receber(e.target.files?.[0]); e.target.value = ""; }} />{!porta && (!conta || olhou) && <Entrada conta={conta} erro={erro} pendente={espera?.name ?? ""} lendo={lendo} calmo={calmo} entrou={c => { setErro(""); setConta(c); }} abrir={abrirPlanilha} sair={sairDaConta} />}{carga && <Carga logo={LOGO} calmo={calmo} pronto={!porta && (!conta || olhou)} fim={() => setCarga(false)} />}</>;
+  if (EMPRESA && (!conta || hoje === null)) return <><input ref={arquivo} type="file" accept=".xlsx" hidden onChange={e => { receber(e.target.files?.[0]); e.target.value = ""; }} />{!porta && (!conta || olhou) && <Entrada conta={conta} erro={erro} nuvem={NUVEM} lendo={lendo} calmo={calmo} exemplo={verExemplo} entrou={c => { setErro(""); setConta(c); }} abrir={abrirPlanilha} sair={sairDaConta} />}{carga && <Carga logo={LOGO} calmo={calmo} pronto={!porta && (!conta || olhou)} fim={() => setCarga(false)} />}</>;
   const tudo = !EMPRESA || conta?.nivel === "admin", links2 = !EMPRESA || conta?.nivel !== "leitura" ? links : null;
   return <>
     {carga && <Carga key={vez} volta={vez > 0} logo={LOGO} calmo={calmo} pronto={hoje !== null} fim={() => setCarga(false)} />}
@@ -127,7 +132,7 @@ export default function Painel() {
     </main>}
     <Rodape aoBase={abrirBase} viva={!!viva} fonte={fonte} regras={regras} aoAbrir={abrirPlanilha} voltar={voltar} /></div>}
     {!calmo && !bi && <Rastro />}
-    {menu !== null && hoje !== null && <Menu conta={conta} aoSair={sairDaConta} comando={EMPRESA && tudo ? COMANDO : null} links={links2} aoBase={links2 ? abrirBase : null} vistas={vistas} regras={regras} hoje={hoje} calmo={calmo} interno={interno} marca={interno?.marca ?? MARCA} fechar={() => { setMenu(null); setCobrar(""); }} comeco={menu} marcar={cobrar} proposta={proposta} propor={setProposta} ligado={ligado} aplicou={aplicou} modo={modo} trocarModo={trocaModo} idioma={idioma} trocarIdioma={trocaIdioma} trocarMovimento={trocaMovimento} aoAbrir={abrirPlanilha} voltar={voltar} registro={registro} registrar={registra} />}
+    {menu !== null && hoje !== null && <Menu conta={conta} aoSair={sairDaConta} comando={EMPRESA && tudo && viva ? COMANDO : null} links={links2} aoBase={links2 ? abrirBase : null} vistas={vistas} regras={regras} hoje={hoje} calmo={calmo} interno={interno} marca={interno?.marca ?? MARCA} fechar={() => { setMenu(null); setCobrar(""); }} comeco={menu} marcar={cobrar} proposta={proposta} propor={setProposta} ligado={ligado} aplicou={aplicou} modo={modo} trocarModo={trocaModo} idioma={idioma} trocarIdioma={trocaIdioma} trocarMovimento={trocaMovimento} aoAbrir={abrirPlanilha} voltar={voltar} registro={registro} registrar={registra} />}
     {nota && hoje !== null && <Ficha nota={nota} hoje={hoje} regras={regras} calmo={calmo} fechar={() => { setAberta(null); }} cobrar={!tudo ? undefined : () => { setCobrar(nota.numero); setMenu("envios"); }} />}
     {viva && mudou.size > 0 && <div className="novidade" role="status"><Simbolo classe="giro" /><span>{t(mudou.size === 1 ? "A planilha mudou. {0} nota atualizada" : "A planilha mudou. {0} notas atualizadas", mudou.size)}</span></div>}
     {arrasta && <div className="solte"><p>{t("Solte a planilha aqui")}</p></div>}

@@ -9,10 +9,10 @@ export async function escolher(): Promise<Alca | null | ""> {
   const w = window as unknown as { showOpenFilePicker?: (o: unknown) => Promise<Alca[]> }; if (!w.showOpenFilePicker) return null;
   try { return (await w.showOpenFilePicker({ types: [{ description: "Excel", accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"] } }] }))[0]; } catch (e) { return (e as Error).name === "AbortError" ? "" : null; }
 }
-export function vigiar(a: Alca, inicio: number, mudou: (f: File) => Promise<void>, sumiu: (s: boolean) => void) {
+export function vigiar(a: Alca, inicio: number, mudou: (f: File) => Promise<void>, sumiu: (s: boolean) => void, cada = 2000) {
   let visto = inicio, vivo = true, ocupado = false;
   const olha = async () => { if (!vivo || ocupado) return; ocupado = true; try { const f = await a.getFile(); if (vivo && f.lastModified !== visto) { await mudou(f); visto = f.lastModified; } if (vivo) sumiu(false); } catch { if (vivo) sumiu(true); } ocupado = false; };
   // Com a aba escondida o navegador atrasa os relógios, então ela também olha na hora em que volta
-  const volta = () => { if (!document.hidden) olha(); }, r = setInterval(olha, 2000); addEventListener("focus", volta); document.addEventListener("visibilitychange", volta);
+  const volta = () => { if (!document.hidden) olha(); }, r = setInterval(olha, cada); addEventListener("focus", volta); document.addEventListener("visibilitychange", volta);
   return () => { vivo = false; clearInterval(r); removeEventListener("focus", volta); document.removeEventListener("visibilitychange", volta); };
 }
