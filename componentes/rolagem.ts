@@ -8,9 +8,10 @@ export function ligarRolagem() {
 }
 export const pararRolagem = (p: boolean) => { if (p) lenis?.stop(); else lenis?.start(); };
 export const saltar = (y: number) => { if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, behavior: "instant" as ScrollBehavior }); };
-// Troca de seção com as colunas da entrada
+// Troca de seção. A tela fecha em duas metades, a marca se junta no centro, espera um instante e abre
 export function cortinar(troca: () => void) {
-  const c = document.querySelector<HTMLElement>(".cortina"); if (!lenis || !c || ocupado) { troca(); return; } ocupado = true; const i = c.querySelectorAll("i");
-  gsap.timeline({ onComplete: () => { ocupado = false; } }).set(c, { display: "flex" }).set(i, { transformOrigin: "bottom", scaleY: 0 }).to(i, { scaleY: 1, duration: .5, ease: "expo.inOut", stagger: .035 }).add(() => { troca(); ScrollTrigger.update(); })
-    .set(i, { transformOrigin: "top" }, "+=.06").to(i, { scaleY: 0, duration: .65, ease: "expo.inOut", stagger: .035 }).set(c, { display: "none" });
+  const c = document.querySelector<HTMLElement>(".cortina"); if (!lenis || !c || ocupado) { troca(); return; } ocupado = true; const [cima, baixo] = gsap.utils.toArray<HTMLElement>(".metade", c);
+  gsap.timeline({ onComplete: () => { ocupado = false; } }).set(c, { display: "block" }).set([cima.firstElementChild, baixo.firstElementChild], { opacity: 1, y: 0 })
+    .fromTo(cima, { yPercent: -100 }, { yPercent: 0, duration: .6, ease: "expo.inOut" }).fromTo(baixo, { yPercent: 100 }, { yPercent: 0, duration: .6, ease: "expo.inOut" }, "<").add(() => { troca(); ScrollTrigger.update(); })
+    .to(cima, { yPercent: -100, duration: .7, ease: "expo.inOut" }, "+=.45").to(baixo, { yPercent: 100, duration: .7, ease: "expo.inOut" }, "<").set(c, { display: "none" });
 }

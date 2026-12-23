@@ -82,13 +82,13 @@ export default function Painel() {
     return () => { removeEventListener("dragover", sobre); removeEventListener("dragleave", sai); removeEventListener("drop", solta); };
   }, [receber, seguir]);
 
-  // Cortina de entrada, a contagem dos 180 dias
+  // Entrada da versão pública. As duas metades da marca se encontram no centro e a tela abre
   useGSAP(() => {
     if (hoje === null || !cortina.current) return;
     if (calmo || bi || LOGO) { gsap.set(cortina.current, { display: "none" }); return; }
-    const n = cortina.current.querySelector("b")!, o = { v: 0 };
-    gsap.timeline().to(o, { v: 180, duration: 1.15, ease: "expo.inOut", onUpdate: () => { n.textContent = String(Math.round(o.v)); } })
-      .to(n, { yPercent: -115, duration: .55, ease: "expo.in" }, "-=.12").to(".cortina i", { scaleY: 0, duration: .95, ease: "expo.inOut", stagger: { each: .055, from: "end" } }, "-=.4").set(cortina.current, { display: "none" });
+    const [cima, baixo] = gsap.utils.toArray<HTMLElement>(".metade", cortina.current), marca = (e: HTMLElement) => e.firstElementChild!;
+    gsap.timeline().set([marca(cima), marca(baixo)], { opacity: 1 }).fromTo(marca(cima), { y: () => -innerHeight * .6 }, { y: 0, duration: 1, ease: "expo.inOut" }).fromTo(marca(baixo), { y: () => innerHeight * .6 }, { y: 0, duration: 1, ease: "expo.inOut" }, 0)
+      .to(cima, { yPercent: -100, duration: .85, ease: "expo.inOut" }, "+=.45").to(baixo, { yPercent: 100, duration: .85, ease: "expo.inOut" }, "<").set(cortina.current, { display: "none" });
   }, { dependencies: [hoje !== null] });
   useEffect(() => { if (hoje !== null && !calmo && !bi) return ligarRolagem(); }, [hoje, calmo, bi]);
   useEffect(() => { document.fonts?.ready.then(() => ScrollTrigger.refresh()); }, [vistas]);
@@ -113,7 +113,7 @@ export default function Painel() {
   const tudo = !EMPRESA || conta?.nivel === "admin", links2 = !EMPRESA || conta?.nivel !== "leitura" ? links : null;
   return <>
     {carga && <Carga key={vez} volta={vez > 0} logo={LOGO} calmo={calmo} pronto={hoje !== null} fim={() => setCarga(false)} />}
-    <div className="cortina" ref={cortina} aria-hidden="true">{[0, 1, 2, 3, 4, 5].map(i => <i key={i} />)}<span><b>0</b></span></div>
+    <div className="cortina" ref={cortina} aria-hidden="true">{["cima", "baixo"].map(m => <div key={m} className={"metade " + m}>{LOGO_BRANCO ? <img src={LOGO_BRANCO} width={920} height={320} alt="" /> : <b>180</b>}</div>)}</div>
     <input ref={arquivo} type="file" accept=".xlsx" hidden onChange={e => { receber(e.target.files?.[0]); e.target.value = ""; }} />
     {bi ? <div inert={menu !== null} key={idioma}>{hoje !== null && <Tradicional aoMarca={aoMarca} mudou={mudou} logo={LOGO_BRANCO || logo} problemas={revisao.problemas} vistas={vistas} hoje={hoje} regras={regras} viva={viva} fonte={fonte} pendente={espera?.name ?? ""} calmo={calmo} abrir={setAberta} aoAbrir={espera ? abrirPlanilha : links2 && abrirBase || abrirPlanilha} aoMenu={() => setMenu("")} aberto={menu !== null} />}</div>
     : <div inert={menu !== null} key={idioma}><Topo logo={logo} aoMarca={aoMarca} calmo={calmo} aoTrocar={trocaMovimento} aoAbrir={links2 && abrirBase || abrirPlanilha} aoMenu={() => setMenu("")} aberto={menu !== null} />
