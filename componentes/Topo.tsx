@@ -6,7 +6,12 @@ export const SECOES = [["hoje", "Hoje"], ["prazo", "Prazo"], ["panorama", "Panor
 export const Marca = () => <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 3h12v6h6v12H9v-6H3z" fill="currentColor" /><path d="M9 15V9h6" fill="none" stroke="var(--furo,#fff)" strokeWidth="2.4" /></svg>;
 // Com logo nas versões da empresa, com o símbolo do 180 na pública
 export const LOGO = process.env.NEXT_PUBLIC_LOGO ?? "";
-export const Selo = ({ logo }: { logo: string }) => logo ? <img className="logo" src={logo} width={402} height={59} alt={t("Logo da empresa")} /> : <Marca />;
+export const Selo = ({ logo }: { logo: string }) => logo ? <img className="logo" src={logo} width={920} height={320} alt={t("Logo da empresa")} /> : <Marca />;
+const irmao = (n: string) => LOGO.replace("logo.png", n);
+export const LOGO_BRANCO = LOGO && irmao("logo-branco.png"), MARCAS = LOGO && irmao("marcas.png");
+export const Simbolo = ({ classe }: { classe: string }) => LOGO ? <img className={classe} src={irmao("simbolo.png")} width={540} height={540} alt="" aria-hidden="true" /> : null;
+// O símbolo dá uma volta a cada leitura nova da planilha
+export const Vivo = ({ hora, sumiu }: { hora: string; sumiu: boolean }) => <span className={"vivo" + (sumiu ? " parou" : "")} role="status">{LOGO ? <Simbolo key={hora} classe="giro" /> : <i />}{sumiu ? t("Perdi o acesso à planilha. Tentando de novo.") : t("Ao vivo, atualizado às {0}", hora)}</span>;
 export default function Topo({ logo, calmo, aoTrocar, aoAbrir, aoMenu, aberto }: { logo: string; calmo: boolean; aoTrocar: () => void; aoAbrir: () => void; aoMenu: () => void; aberto: boolean }) {
   const barra = useRef<HTMLDivElement>(null), [atual, setAtual] = useState("hoje"), [menu, setMenu] = useState(false);
   useEffect(() => {
@@ -19,9 +24,9 @@ export default function Topo({ logo, calmo, aoTrocar, aoAbrir, aoMenu, aberto }:
     <a className="marca" href="#hoje" onClick={vai("hoje")} aria-label={t("180, início")}><Selo logo={logo} /><b>180</b></a>
     <div className="elos" id="menu">{SECOES.map(([id, n]) => <a key={id} href={"#" + id} onClick={vai(id)} aria-current={atual === id ? "true" : undefined}>{t(n)}</a>)}
       <button onClick={aoTrocar} aria-pressed={!calmo}>{t(calmo ? "Ligar animações" : "Reduzir animações")}</button></div>
-    <div className="reticula" ref={barra} aria-hidden="true"><i /></div>
+    <span className="vaga" />
     <button className="abre" onClick={aoAbrir}>{t("Abrir planilha")}</button>
-    <button className="menu180" onClick={aoMenu} aria-haspopup="dialog" aria-expanded={aberto}><span>{t("Menu")}</span><i /><i /><i /></button>
+    <button className="menu180" onClick={aoMenu} aria-haspopup="dialog" aria-expanded={aberto}>{t("Menu")}</button>
     <button className="hamb" aria-label={t("Seções")} aria-expanded={menu} aria-controls="menu" onClick={() => setMenu(!menu)}><i /><i /></button>
-  </nav></header>;
+  </nav><div className="andou" ref={barra} aria-hidden="true"><i /></div></header>;
 }

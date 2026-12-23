@@ -5,10 +5,10 @@ import { NOMES, reais, type Vista } from "@/lib/regras";
 import { ScrollTrigger, gsap, useGSAP } from "./gsap";
 const FASES = [
   { de: 0, ate: 79, nome: "Dentro do prazo", diz: "Ninguém é cobrado. A nota só é acompanhada.", fundo: "#ffffff", tinta: "#063553" },
-  { de: 80, ate: 120, nome: "Primeira cobrança", diz: "O fornecedor recebe o pedido da nota de retorno.", fundo: "#5fa3dd", tinta: "#04202f" },
-  { de: 121, ate: 160, nome: "Cobrança formal", diz: "O tom sobe e pede uma data para a emissão.", fundo: "#ffc72c", tinta: "#04202f" },
-  { de: 161, ate: 180, nome: "Urgente", diz: "Passa na frente da fila. O limite legal está perto.", fundo: "#f0443e", tinta: "#04202f" },
-  { de: 181, ate: 999, nome: "Fora do prazo", diz: "Não cobra mais sozinho. Uma pessoa trata com o fiscal.", fundo: "#063553", tinta: "#ffffff" },
+  { de: 80, ate: 120, nome: "Primeira cobrança", diz: "O fornecedor recebe o pedido da nota de retorno.", fundo: "#cde6f6", tinta: "#063553" },
+  { de: 121, ate: 160, nome: "Cobrança formal", diz: "O tom sobe e pede uma data para a emissão.", fundo: "#0868a2", tinta: "#ffffff" },
+  { de: 161, ate: 180, nome: "Urgente", diz: "Passa na frente da fila. O limite legal está perto.", fundo: "#063553", tinta: "#ffffff" },
+  { de: 181, ate: 999, nome: "Fora do prazo", diz: "Não cobra mais sozinho. Uma pessoa trata com o fiscal.", fundo: "#d63a2f", tinta: "#ffffff" },
 ];
 const FIM = 210;
 export default memo(Prazo);

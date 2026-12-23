@@ -12,5 +12,7 @@ export async function escolher(): Promise<Alca | null | ""> {
 export function vigiar(a: Alca, inicio: number, mudou: (f: File) => Promise<void>, sumiu: (s: boolean) => void) {
   let visto = inicio, vivo = true, ocupado = false;
   const olha = async () => { if (!vivo || ocupado) return; ocupado = true; try { const f = await a.getFile(); if (vivo && f.lastModified !== visto) { await mudou(f); visto = f.lastModified; } if (vivo) sumiu(false); } catch { if (vivo) sumiu(true); } ocupado = false; };
-  const r = setInterval(olha, 3000); return () => { vivo = false; clearInterval(r); };
+  // Com a aba escondida o navegador atrasa os relógios, então ela também olha na hora em que volta
+  const volta = () => { if (!document.hidden) olha(); }, r = setInterval(olha, 2000); addEventListener("focus", volta); document.addEventListener("visibilitychange", volta);
+  return () => { vivo = false; clearInterval(r); removeEventListener("focus", volta); document.removeEventListener("visibilitychange", volta); };
 }

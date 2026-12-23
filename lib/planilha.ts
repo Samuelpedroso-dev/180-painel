@@ -35,6 +35,18 @@ export async function lerPlanilha(arquivo: File): Promise<{ notas: Nota[]; regra
   const rem = await aba("Remessas"); if (rem.length < 2) throw new Error("Não achei a aba Remessas nesta planilha");
   const cab = rem[0].map(x => x.trim()), col = (...n: string[]) => cab.findIndex(c => n.includes(c));
   const c = { n: col("Nota"), f: col("Fornecedor"), e: col("Emissão"), d: col("Decisão"), a: col("Automático"), k: col("Retorno encontrado"), r: col("Última resposta"), m1: col("Email 1"), m2: col("Email 2"), s: col("Saldo (R$)", "Saldo"), o: col("Operação"), p: col("Pendência na planilha", "Pendência") };
+  // Quem edita mexe na aba Entrada Remessas. O script leva até alguns minutos para copiar, então o painel já lê de lá
+  const ent = await aba("Entrada Remessas"), ce = (ent[0] ?? []).map(x => x.trim()), ei = ["NUM. NF", "DES. CLIENTE", "DT. EMISSAO", "EMAIL 01", "EMAIL 02", "SALDO", "OPERACAO SAIDA", "PENDECIA"].map(x => ce.indexOf(x));
+  if (ei.every(x => x >= 0) && c.n >= 0) {
+    const novas = new Map<string, Linha>(); for (const l of ent.slice(1)) { const k = (l[ei[0]] ?? "").trim(); if (k && Number(l[ei[2]]) && !novas.has(k)) novas.set(k, l); }
+    const conhecidas = rem.slice(1).filter(l => l[c.n]?.trim()), vivas = conhecidas.filter(l => !(l[c.p] ?? "").startsWith("SAIU"));
+    // Uma entrada muito menor que a anterior é colagem pela metade, a mesma trava do script
+    if (novas.size && novas.size >= vivas.length * .7) {
+      const para = [c.f, c.e, c.m1, c.m2, c.s, c.o, c.p], leva = (l: Linha, e: Linha) => para.forEach((k, j) => { const v = (e[ei[j + 1]] ?? "").trim(); if (k >= 0 && (v || k === c.p)) l[k] = v; });
+      for (const l of conhecidas) { const k = l[c.n].trim(), e = novas.get(k); if (e) { leva(l, e); novas.delete(k); } else if (c.p >= 0 && !(l[c.p] ?? "").startsWith("SAIU")) l[c.p] = "SAIU DA ENTRADA, conferir"; }
+      for (const [k, e] of novas) { const l: Linha = Array(cab.length).fill(""); l[c.n] = k; if (c.a >= 0) l[c.a] = "Sim"; leva(l, e); rem.push(l); }
+    }
+  }
   const faltam = [["Nota", c.n], ["Fornecedor", c.f], ["Emissão", c.e], ["Pendência na planilha", c.p]].filter(x => (x[1] as number) < 0).map(x => x[0]);
   if (faltam.length) throw new Error("Faltam colunas na aba Remessas, " + faltam.join(", "));
   const dia = (v: string) => Math.floor(Number(v)) - 25569, envios = new Map<string, number[]>();

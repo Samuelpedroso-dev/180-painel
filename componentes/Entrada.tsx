@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState, type FormEvent } from "react";
 import { t } from "@/lib/idioma"; import { DOMINIO, criarSenha, entrar, type Conta } from "@/lib/empresa"; import { LINKS } from "@/lib/links";
-import { gsap, useGSAP } from "./gsap"; import { LOGO, Selo } from "./Topo";
+import { gsap, useGSAP } from "./gsap"; import { LOGO, MARCAS, Selo, Simbolo } from "./Topo";
 // Porta de entrada da empresa. A contagem anda junto com a régua, e o peso dos números responde ao mouse.
 type P = { conta: Conta | null; erro: string; pendente: string; lendo: boolean; calmo: boolean; entrou: (c: Conta) => void; abrir: () => void; sair: () => void };
 export default function Entrada({ conta, erro, pendente, lendo, calmo, entrou, abrir, sair }: P) {
@@ -13,7 +13,7 @@ export default function Entrada({ conta, erro, pendente, lendo, calmo, entrou, a
       .from(q(".ent-ponta"), { y: 14, opacity: 0, duration: .7, ease: "expo.out", stagger: .08 }, 1.35).from(q(".ent-lado>p"), { opacity: 0, y: 16, duration: .9, ease: "expo.out", stagger: .1 }, .6)
       .fromTo(q(".ent-regua b"), { left: "0%", opacity: 0 }, { left: "100%", opacity: 1, duration: 7, ease: "sine.inOut", repeat: -1, yoyo: true }, 1.9);
     if (!matchMedia("(hover: hover)").matches) return;
-    const pesos = d.map(e => gsap.quickTo(e, "fontWeight", { duration: .6, ease: "power3" })), move = seguro!((e: PointerEvent) => d.forEach((x, i) => { const r = x.getBoundingClientRect(), k = Math.min(1, Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) / (r.height * 1.1)); pesos[i](260 + 590 * k); })), solta = seguro!(() => pesos.forEach(p => p(850)));
+    const pesos = d.map(e => gsap.quickTo(e, "fontWeight", { duration: .6, ease: "power3" })), move = seguro!((e: PointerEvent) => d.forEach((x, i) => { const r = x.getBoundingClientRect(), k = Math.min(1, Math.hypot(e.clientX - r.x - r.width / 2, e.clientY - r.y - r.height / 2) / (r.height * 1.1)); pesos[i](320 + 460 * k); })), solta = seguro!(() => pesos.forEach(p => p(780)));
     const lado = q<HTMLElement>(".ent-lado")[0]; lado.addEventListener("pointermove", move); lado.addEventListener("pointerleave", solta); return () => { lado.removeEventListener("pointermove", move); lado.removeEventListener("pointerleave", solta); };
   }, { scope: raiz, dependencies: [calmo], revertOnUpdate: true });
   useGSAP(() => { if (!calmo) gsap.from(".ent-caixa>*", { y: 22, opacity: 0, duration: .7, ease: "expo.out", stagger: .06, clearProps: "transform,opacity" }); }, { scope: raiz, dependencies: [etapa, calmo], revertOnUpdate: true });
@@ -24,10 +24,10 @@ export default function Entrada({ conta, erro, pendente, lendo, calmo, entrou, a
   };
   const aviso = falha || erro, tipo = ver ? "text" : "password";
   return <div className="entrada" ref={raiz}>
-    <aside className="ent-lado"><p>{t("Notas de retorno")}</p>
+    <aside className="ent-lado"><Simbolo classe="marcadagua" /><p>{t("Notas de retorno")}</p>
       <div className="ent-meio"><div className="ent-num" role="img" aria-label="180">{["1", "8", "0"].map((n, i) => <span key={i} aria-hidden="true">{n}</span>)}</div>
         <div className="ent-regua" aria-hidden="true"><i /><b /></div><div className="ent-pontas" aria-hidden="true"><span className="ent-ponta">{t("Emissão")}</span><span className="ent-ponta">{t("Limite")}</span></div></div>
-      <p>{t("Os dados ficam no OneDrive da empresa. Este site não guarda nenhuma nota.")}</p></aside>
+      <p>{t("Os dados ficam no OneDrive da empresa. Este site não guarda nenhuma nota.")}</p>{MARCAS && <img className="marcas" src={MARCAS} width={973} height={31} alt={t("Marcas do grupo")} />}</aside>
     <main className="ent-porta"><div className="ent-caixa" key={etapa}>{LOGO && <Selo logo={LOGO} />}
       {conta ? <><h1>{t(pendente ? "Continuar" : "Conectar a planilha")}</h1>
         <p>{pendente ? t("O navegador pede a sua confirmação para ler {0} de novo.", pendente) : t("Escolha a Central de Retornos na pasta do OneDrive deste computador. É só na primeira vez, depois o painel acompanha sozinho.")}</p>

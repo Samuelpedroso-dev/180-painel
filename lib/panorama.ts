@@ -8,7 +8,7 @@ export type Rotulo = { x: number; y: number; w: number; nome: string; valor: str
 export type Cena = { alvos: Map<string, Alvo>; rotulos: Rotulo[]; meses?: { de: number; larg: number; x: number } };
 type Grupo = { nome: string; valor: string; l: Vista[]; cor: (v: Vista) => string; oco?: (v: Vista) => boolean };
 export const CENAS = ["Retorno", "Situação", "Idade", "Fornecedores", "Remessa", "Meses", "Previsão"] as const;
-export const COR_SIT: Record<Situacao, string> = { cobrar: "#063553", conferir: "#ffc72c", aguardando: "#5fa3dd", prazo: "#c5d0d9", vencida: "#f0443e", retornada: "#ffffff" };
+export const COR_SIT: Record<Situacao, string> = { cobrar: "#0868a2", conferir: "#f2a03d", aguardando: "#5eaee0", prazo: "#c3d5e3", vencida: "#d63a2f", retornada: "#ffffff" };
 export const FAIXAS = ["até 79 dias", "80 a 120", "121 a 160", "161 a 180", "acima de 180"];
 export const soma = (l: Vista[]) => l.reduce((s, v) => s + v.saldo, 0);
 const TIT = 30, VAO = 3, porNivel = (v: Vista) => CORES[v.nivel];
@@ -65,6 +65,6 @@ export function agrupar(todas: Vista[]): Dados {
     fornecedores: [...ord.slice(0, 5).map(([x, l]) => valor(x, l)), ...(resto.length ? [valor(t("Outros {0}", resto.length), resto.flatMap(x => x[1]))] : [])], tipos: [conta(t("Industrialização"), abertas.filter(v => !simbolica(v.operacao)), porNivel), conta(t("Simbólica"), abertas.filter(v => simbolica(v.operacao)), porNivel)] };
 }
 export function montar(k: number, d: Dados, c: Caixa, hoje: number): Cena {
-  if (!d.abertas.length || k === 0) { const voltou = d.todas.filter(v => v.situacao === "retornada"), n = d.todas.length; return blocos([{ nome: t("Já retornaram"), valor: `${voltou.length}, ${pct(voltou.length, n)}`, l: voltou, cor: () => "#063553", oco: () => true }, { nome: t("Ainda em aberto"), valor: `${d.abertas.length}, ${pct(d.abertas.length, n)}`, l: d.abertas, cor: () => "#063553" }], c); }
-  return k === 1 ? blocos(d.situacoes, c) : k === 2 ? faixas(d.idades, c) : k === 3 ? areas(d.fornecedores, c) : k === 4 ? blocos(d.tipos, c) : meses(d.abertas, c, v => (v.limite < hoje ? "#f0443e" : k === 5 ? "#5fa3dd" : "#c5d0d9"));
+  if (!d.abertas.length || k === 0) { const voltou = d.todas.filter(v => v.situacao === "retornada"), n = d.todas.length; return blocos([{ nome: t("Já retornaram"), valor: `${voltou.length}, ${pct(voltou.length, n)}`, l: voltou, cor: () => "#063553", oco: () => true }, { nome: t("Ainda em aberto"), valor: `${d.abertas.length}, ${pct(d.abertas.length, n)}`, l: d.abertas, cor: () => "#0868a2" }], c); }
+  return k === 1 ? blocos(d.situacoes, c) : k === 2 ? faixas(d.idades, c) : k === 3 ? areas(d.fornecedores, c) : k === 4 ? blocos(d.tipos, c) : meses(d.abertas, c, v => (v.limite < hoje ? "#d63a2f" : k === 5 ? "#0868a2" : "#c3d5e3"));
 }

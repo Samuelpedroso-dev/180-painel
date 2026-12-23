@@ -17,7 +17,7 @@ function Notas({ vistas, filtro, setFiltro, fornecedor, setFornecedor, abrir, tr
   const nomes = useMemo(() => [...new Set(vistas.map(v => v.fornecedor))].sort((a, b) => a.localeCompare(b)), [vistas]);
   const copia = async () => { const linhas = [["Nota", "Fornecedor", "Emissão", "Dias", "Limite", "Saldo", "Cobranças", "Situação", "Falta"].map(x => t(x)), ...lista.map(v => [v.numero, v.fornecedor, data(v.emissao), v.idade, data(v.limite), v.saldo.toFixed(2).replace(".", ","), v.envios.length, t(NOMES[v.situacao]), v.falta.map(x => t(x)).join(t(" e "))])].map(l => l.join("\t")).join("\n");
     try { await navigator.clipboard.writeText(linhas); setCopiou(t("Copiado, cole no Excel")); } catch { setCopiou(t("O navegador bloqueou a cópia")); } setTimeout(() => setCopiou(""), 2500); };
-  return <section id="notas" className="malha notas" ref={raiz}><div className="lado"><span>{t("Notas")}</span></div><div className="corpo">
+  return <section id="notas" className="malha notas" ref={raiz}><div className="corpo">
     <div className="cabeca"><h2 className="titulo">{t("Todas as notas")}</h2><p>{lista.length} {t(lista.length === 1 ? "nota" : "notas")}, {reais(lista.reduce((s, v) => s + v.saldo, 0))}</p></div>
     <div className="busca"><input id="busca" ref={caixa} value={busca} onChange={e => setBusca(e.target.value)} placeholder={t("Número, fornecedor ou referência")} aria-label={t("Buscar notas, tecla barra")} /><kbd>/</kbd>
       <select id="fornecedor" value={fornecedor} onChange={e => setFornecedor(e.target.value)} aria-label={t("Fornecedor")}><option value="">{t("Todos os fornecedores")}</option>{nomes.map(n => <option key={n}>{n}</option>)}</select>

@@ -10,7 +10,7 @@ export default function Carga({ logo, pronto, calmo, fim }: { logo: string; pron
   useEffect(() => {
     if (calmo) { setNitido(true); return; } const c = tela.current!, x = c.getContext("2d")!, img = new Image(); let q = 0, vivo = true;
     img.onload = () => { if (!vivo) return;
-      const d = Math.min(devicePixelRatio, 2), w = innerWidth, h = innerHeight, larg = Math.min(460, w * .74), alt = larg * img.naturalHeight / img.naturalWidth, ox = (w - larg) / 2, oy = (h - alt) / 2; c.width = w * d; c.height = h * d; x.setTransform(d, 0, 0, d, 0, 0);
+      const d = Math.min(devicePixelRatio, 2), w = innerWidth, h = innerHeight, larg = Math.min(400, w * .7), alt = larg * img.naturalHeight / img.naturalWidth, ox = (w - larg) / 2, oy = (h - alt) / 2; c.width = w * d; c.height = h * d; x.setTransform(d, 0, 0, d, 0, 0);
       const o = document.createElement("canvas"), W = o.width = Math.round(larg), H = o.height = Math.round(alt), g = o.getContext("2d", { willReadFrequently: true })!; g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.drawImage(img, 0, 0, W, H);
       const p = g.getImageData(0, 0, W, H).data, passo = 2, pt: { x: number; y: number; a: number; b: number; c: string; t: number }[] = [];
       for (let j = 0; j < H; j += passo) for (let i = 0; i < W; i += passo) { const k = (j * W + i) * 4; if (p[k] + p[k + 1] + p[k + 2] > 640) continue; const s = Math.random() * 6.283, r = (.25 + Math.random() * .75) * Math.max(w, h) * .5; pt.push({ x: ox + i, y: oy + j, a: w / 2 + Math.cos(s) * r, b: h / 2 + Math.sin(s) * r, c: `rgb(${p[k]},${p[k + 1]},${p[k + 2]})`, t: (i / W) * 420 + Math.random() * 180 }); }
@@ -19,5 +19,5 @@ export default function Carga({ logo, pronto, calmo, fim }: { logo: string; pron
       q = requestAnimationFrame(pinta); };
     img.src = logo; return () => { vivo = false; cancelAnimationFrame(q); };
   }, [logo, calmo]);
-  return <div className={"carga" + (saindo ? " saindo" : "") + (nitido ? " nitida" : "")} role="status" aria-label={t("Carregando")}><canvas ref={tela} aria-hidden="true" /><img src={logo} alt="" width={402} height={59} /><i aria-hidden="true" /></div>;
+  return <div className={"carga" + (saindo ? " saindo" : "") + (nitido ? " nitida" : "")} role="status" aria-label={t("Carregando")}><canvas ref={tela} aria-hidden="true" /><img src={logo} alt="" width={920} height={320} /><i aria-hidden="true" /></div>;
 }

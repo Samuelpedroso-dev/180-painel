@@ -19,7 +19,7 @@ function Fila({ notas, regras, r, setR, aplicar, hoje, calmo, abrir }: { notas: 
     const cai = (d: number) => { const b = raiz.current!.querySelectorAll<HTMLElement>(".blocos button"); b.forEach((e, i) => { e.style.opacity = ""; quedas.current.get(e)?.cancel(); quedas.current.set(e, e.animate([{ transform: "translateY(-46px) scaleY(.3)", opacity: 0, transformOrigin: "50% 100%" }, { transform: "none", opacity: 1, transformOrigin: "50% 100%" }], { duration: 600, delay: (i / b.length) * d * 1000, easing: "cubic-bezier(.3,1.45,.55,1)", fill: "backwards" })); }); };
     if (chegou.current) { cai(.35); return; } gsap.set(".blocos button", { opacity: 0 }); ScrollTrigger.create({ trigger: ".dias", start: "top 88%", once: true, onEnter: () => { chegou.current = true; cai(.9); } }); }, { scope: raiz, dependencies: [desenho, calmo] });
   const alto = Math.max(1, ...s.dias.map(d => d.envios.length));
-  return <section id="fila" className="fila malha" ref={raiz}><div className="lado"><span>{t("Simulador")}</span></div><div className="corpo">
+  return <section id="fila" className="fila malha" ref={raiz}><div className="corpo">
     <Titulo calmo={calmo}>{t("O limite dá conta?")}</Titulo>
     <div className="mesa">
       <div className="controles">
