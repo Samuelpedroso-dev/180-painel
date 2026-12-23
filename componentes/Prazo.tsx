@@ -1,7 +1,7 @@
 "use client";
 import { t } from "@/lib/idioma";
 import { memo, useMemo, useRef } from "react";
-import { type Vista } from "@/lib/regras";
+import { NOMES, reais, type Vista } from "@/lib/regras";
 import { ScrollTrigger, gsap, useGSAP } from "./gsap";
 const FASES = [
   { de: 0, ate: 79, nome: "Dentro do prazo", diz: "Ninguém é cobrado. A nota só é acompanhada.", fundo: "#ffffff", tinta: "#111111" },
@@ -37,8 +37,8 @@ function Prazo({ vistas, calmo, abrir }: { vistas: Vista[]; calmo: boolean; abri
     <div className="agulha" aria-hidden="true" />
     <div className="janela" ref={janela} tabIndex={calmo ? 0 : -1}><div className="trilho" ref={trilho} style={{ ["--pico" as string]: pico }}>
       <div className="regua">{[0, 80, 121, 161, 180].map(d => <i key={d} style={{ ["--d" as string]: d }}>{d}</i>)}
-        {colunas.map(([d, l]) => <div className="pilha" key={d} data-d={d} style={{ ["--d" as string]: d }}>{l.map(v => <button key={v.numero} data-idade={v.idade} onClick={() => abrir(v.numero)} aria-label={t("Nota {0}, {1}, {2} dias", v.numero, v.fornecedor, v.idade)} />)}</div>)}</div>
+        {colunas.map(([d, l]) => <div className="pilha" key={d} data-d={d} style={{ ["--d" as string]: d }}>{l.map(v => <button key={v.numero} data-idade={v.idade} data-nota={t("Nota {0}", v.numero) + "\n" + v.fornecedor + "\n" + t("{0} dias", v.idade) + ", " + reais(v.saldo) + "\n" + t(NOMES[v.situacao])} onClick={() => abrir(v.numero)} aria-label={t("Nota {0}, {1}, {2} dias", v.numero, v.fornecedor, v.idade)} />)}</div>)}</div>
     </div></div>
-    <p className="dica">{t("Cada bloco é uma nota. Clique para abrir.")}{Math.max(0, ...abertas.map(v => v.idade)) > FIM ? t(" A última coluna junta tudo acima de {0} dias.", FIM) : ""}</p>
+    <p className="dica">{t("Cada bloco é uma nota, na coluna dos dias que ela tem. Cheio, o contador já passou por ela. Passe o mouse para ver e clique para abrir.")}{Math.max(0, ...abertas.map(v => v.idade)) > FIM ? t(" A última coluna junta tudo acima de {0} dias.", FIM) : ""}</p>
   </section></div>;
 }

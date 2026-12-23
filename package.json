@@ -9,6 +9,7 @@
     "test": "node --experimental-strip-types testes/regras.test.ts"
   },
   "dependencies": {
+    "@azure/msal-browser": "^4.30.0",
     "@fontsource-variable/instrument-sans": "^5.2.0",
     "@fontsource-variable/inter-tight": "^5.2.0",
     "@gsap/react": "^2.1.2",

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { CORES, nivelDe } from "@/lib/regras";
+import { t } from "@/lib/idioma"; import { CORES, nivelDe } from "@/lib/regras";
 // O rastro do mouse é a régua do prazo, do azul ao vermelho. Sobre uma nota ele assume a cor dela.
 const rgb = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const REGUA = ["#4f8dff", "#8a7bf0", "#ffc72c", "#ff8a3c", "#f0443e"].map(rgb);
@@ -25,7 +25,7 @@ export default function Rastro() {
         x.strokeStyle = `rgb(${cor[i].map(Math.round).join()})`; x.lineWidth = Math.max(.5, 27 * g * Math.pow(u, .72 + veloz * .5) * (1 + veloz * .16)); x.beginPath(); x.moveTo((p[i + 1].x + p[i].x) / 2, (p[i + 1].y + p[i].y) / 2); x.quadraticCurveTo(p[i].x, p[i].y, (p[i].x + p[i - 1].x) / 2, (p[i].y + p[i - 1].y) / 2); x.stroke();
       }
       if (raio > .02 || toque > .02) { x.strokeStyle = `rgb(${cor[1].map(Math.round).join()})`; x.globalAlpha = Math.min(1, Math.max(raio, toque)); x.lineWidth = 2.5 + toque * 5; x.beginPath(); x.arc(p[0].x, p[0].y, Math.max(1, 12 + raio * 16 - toque * 9), 0, 7); x.stroke(); x.globalAlpha = 1; }
-      e.style.transform = `translate(${p[2].x + 30}px,${p[2].y - 40}px) rotate(${Math.max(-9, Math.min(9, vx * .35))}deg)`;
+      e.style.transform = `translate(${p[2].x + (e.classList.contains("vira") ? -30 - e.offsetWidth : 30)}px,${p[2].y - 40}px) rotate(${Math.max(-9, Math.min(9, vx * .35))}deg)`;
       parado = mexe < .4 && Math.abs(raio - raioAlvo) < .01 && toque < .02 ? parado + 1 : 0; vivo = parado < 50 ? requestAnimationFrame(desenha) : 0; if (!vivo) antes = 0;
     };
     const acorda = () => { parado = 0; if (!vivo) vivo = requestAnimationFrame(desenha); };
@@ -33,7 +33,7 @@ export default function Rastro() {
       const bt = el?.closest?.("a,button"), q = bt?.getBoundingClientRect(); if (q && q.width < 280) { ima.x = q.x + q.width / 2; ima.y = q.y + q.height / 2; ima.alvo = 1; } else ima.alvo = 0;
       const d = el?.closest?.<HTMLElement>("[data-idade]"), idade = d ? Number(d.dataset.idade) : null;
       fixo = idade === null ? null : rgb(CORES[nivelDe(idade)]); raioAlvo = d || el?.closest?.("a,button,input,select,label") ? 1 : 0;
-      e.textContent = idade === null ? "" : idade + " dias"; e.style.opacity = idade === null ? "0" : "1"; acorda();
+      e.textContent = idade === null ? "" : d!.dataset.nota ?? t("{0} dias", idade); e.classList.toggle("vira", alvo.x > w - 340); e.style.opacity = idade === null ? "0" : "1"; acorda();
     };
     let rola = 0; const rolou = () => { if (viu && !rola) rola = window.setTimeout(() => { rola = 0; le(document.elementFromPoint(alvo.x, alvo.y)); }, 60); };
     const move = (ev: PointerEvent) => {

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { ver, simular, fila, util, diaDe, uteisEntre, PADRAO, type Nota } from "../lib/regras.ts";
+import { proximo, revisar, ver, simular, fila, util, diaDe, uteisEntre, PADRAO, type Nota } from "../lib/regras.ts";
 import { exemplo } from "../lib/exemplo.ts";
 const hoje = diaDe(new Date(2026, 11, 22));
 const n = (numero: string, idade: number, mais: Partial<Nota> = {}): Nota => ({ numero, fornecedor: "F", emissao: hoje - idade, saldo: 1, operacao: "", retornada: false, ativa: true, conferir: "", temEmail: true, referencia: "R", total: 1, envios: [], ...mais });
@@ -17,4 +17,8 @@ assert.ok(m.dias.every(d => d.envios.length <= 5) && m.todasEm !== null && m.sem
 assert.equal(new Set(m.dias.flatMap(d => d.envios.map(e => e.numero))).size, 27);
 assert.deepEqual(simular([n("x", 180), n("y", 180)], hoje, { ...PADRAO, maximo: 1 }).semCobranca, ["y"]);
 assert.equal(new Set(exemplo(hoje).map(x => x.numero)).size, 118);
+const passo = (x: Nota) => proximo(ver(x, hoje, PADRAO), PADRAO);
+assert.deepEqual([n("1", 200), n("1", 100, { conferir: "Retorno encontrado, NF 1" }), n("1", 100, { temEmail: false }), n("1", 100), n("1", 100, { envios: [hoje - 1] }), n("1", 10)].map(x => passo(x).quem), ["pessoa", "pessoa", "pessoa", "sistema", "sistema", "ninguem"]);
+const rev = revisar([n("1", 90), n("1", 90), n("2", -3), n("3", 90, { retornada: true, referencia: "" })], hoje);
+assert.deepEqual([rev.notas.length, rev.problemas.map(p => p.nome + p.notas.join())], [3, ["Número repetido1", "Emissão no futuro2"]]);
 console.log("regras conferidas");

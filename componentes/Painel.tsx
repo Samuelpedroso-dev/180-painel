@@ -1,10 +1,12 @@
 "use client";
 import { t } from "@/lib/idioma";
 import dynamic from "next/dynamic"; import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PADRAO, diaDe, ver, type Nota, type Regras, type Vista } from "@/lib/regras";
+import { PADRAO, diaDe, revisar, ver, type Nota, type Regras, type Vista } from "@/lib/regras";
 import { exemplo } from "@/lib/exemplo"; import { gravar, ler, lerJson } from "@/lib/preferencias";
 import { escolher, guardada, guardar, liberada, vigiar, type Alca } from "@/lib/aovivo"; import { lerPlanilha } from "@/lib/planilha"; import { MARCA, type Marca } from "@/lib/email";
-export type Interno = { destino: string; ponte: string; prefixo: string; ligado: boolean; conector: string; minutos: number; legenda: string; marca: Marca };
+export type Interno = { destino: string; ponte: string; prefixo: string; ligado: boolean; conector: string; minutos: number; legenda: string; marca: Marca; links?: Links };
+import { LINKS, abrirFora, type Links } from "@/lib/links";
+import { EMPRESA, baixar, entrar, reconhecer, versao, vigiarNuvem } from "@/lib/empresa"; import Entrada from "./Entrada";
 import { gsap, ScrollTrigger, useGSAP } from "./gsap";
 import { cortinar, ligarRolagem, saltar } from "./rolagem"; import Rastro from "./Rastro"; import Topo from "./Topo"; import Abertura from "./Abertura"; import Prazo from "./Prazo"; import Panorama from "./Panorama"; import Fila from "./Fila"; import type { Aba, Linha } from "./Menu"; import { fixarIdioma, type Idioma } from "@/lib/idioma"; import Fornecedores from "./Fornecedores"; import Notas from "./Notas"; import Rodape from "./Rodape";
 // O que não aparece na abertura chega depois, em arquivos separados
@@ -38,26 +40,33 @@ export default function Painel() {
     const m = ler("movimento"), c = m ? m === "nao" : matchMedia("(prefers-reduced-motion: reduce)").matches;
     setCalmo(c); if (ler("modo") === "tradicional") setModo("tradicional"); if (ler("idioma") === "en") setIdioma("en"); setRegistro(lerJson<Linha[]>("registro", []));
     // A versão interna traz um dados.json ao lado da página. A pública não tem esse arquivo e abre com o exemplo.
+    if (EMPRESA) return;
     if (process.env.NEXT_PUBLIC_INTERNO !== "1") { const n = exemplo(h); inicial.current = { notas: n, regras: PADRAO, fonte: null }; setNotas(n); setHoje(h); return; }
     fetch("./dados.json").then(r => r.json()).then((d: { interno: Interno; regras: Regras; notas: Nota[] }) => { const a = lerJson<{ regras?: Regras; ligado?: boolean }>("aplicado", {}); d.regras = { ...d.regras, ...a.regras }; setLigado(a.ligado ?? d.interno.ligado); inicial.current = { notas: d.notas, regras: d.regras, fonte: d.interno.legenda }; setInterno(d.interno); setRegras(d.regras); setNotas(d.notas); setFonte(d.interno.legenda); }).catch(() => { const n = exemplo(h); inicial.current = { notas: n, regras: PADRAO, fonte: null }; setNotas(n); }).finally(() => setHoje(h));
   }, []);
-  const vistas = useMemo(() => (hoje === null ? [] : notas.map(n => ver(n, hoje, regras))), [notas, hoje, regras]);
+  const revisao = useMemo(() => revisar(notas, hoje ?? 0), [notas, hoje]), vistas = useMemo(() => (hoje === null ? [] : revisao.notas.map(n => ver(n, hoje, regras))), [revisao, hoje, regras]);
 
-  const [viva, setViva] = useState<{ alca: Alca; visto: number; hora: string; sumiu: boolean } | null>(null), [espera, setEspera] = useState<Alca | null>(null);
+  const [viva, setViva] = useState<{ alca: Alca | null; visto: number; hora: string; sumiu: boolean } | null>(null), [espera, setEspera] = useState<Alca | null>(null);
   const carregar = useCallback(async (f: File, novo: boolean) => {
     const r = await lerPlanilha(f); if (!r.notas.length) throw new Error("A aba Remessas está vazia");
     setNotas(r.notas); setRegras(r.regras); setFonte(f.name); if (r.ligado !== null) setLigado(r.ligado); setHoje(diaDe(new Date()));
     if (novo) { setFiltro("todas"); setFornecedor(""); setAberta(null); scrollTo(0, 0); }
   }, []);
   const seguir = useCallback(async (a: Alca, novo: boolean) => {
-    setErro(""); try { const f = await a.getFile(); await carregar(f, novo); setEspera(null); setViva({ alca: a, visto: f.lastModified, hora: relogio(), sumiu: false }); guardar(a); } catch (e) { setErro(e instanceof Error ? e.message : "Não consegui ler o arquivo"); }
+    setErro(""); setNuvem(""); try { const f = await a.getFile(); await carregar(f, novo); setEspera(null); setViva({ alca: a, visto: f.lastModified, hora: relogio(), sumiu: false }); guardar(a); } catch (e) { setErro(e instanceof Error ? e.message : "Não consegui ler o arquivo"); }
   }, [carregar]);
   const receber = useCallback(async (f?: File) => {
     if (!f) return; setErro(""); try { await carregar(f, true); setViva(null); setEspera(null); guardar(null); } catch (e) { setErro(e instanceof Error ? e.message : "Não consegui ler o arquivo"); }
   }, [carregar]);
   // Quem já escolheu a planilha uma vez volta direto para ela
-  const pronto = hoje !== null; useEffect(() => { if (pronto) guardada().then(async a => { if (!a) return; if (await liberada(a)) seguir(a, false); else setEspera(a); }); }, [pronto, seguir]);
+  // Na versão da empresa, primeiro tenta a conta já aberta no navegador
+  const [porta, setPorta] = useState<"abrindo" | "fora" | "dentro">("abrindo"), [nuvem, setNuvem] = useState("");
+  useEffect(() => { if (!EMPRESA) return; let vivo = true; (async () => { try { if (!await reconhecer()) { if (vivo) setPorta("fora"); return; } const v = await versao(), f = await baixar(); if (!vivo) return; await carregar(f, true); setViva({ alca: null, visto: 0, hora: relogio(), sumiu: false }); setNuvem(v); setPorta("dentro"); } catch (e) { if (vivo) { setErro(e instanceof Error ? e.message : "O OneDrive não respondeu. Tente de novo"); setPorta("fora"); } } })(); return () => { vivo = false; }; }, [carregar]);
+  useEffect(() => { if (!nuvem) return; return vigiarNuvem(nuvem, async f => { await carregar(f, false); setViva({ alca: null, visto: 0, hora: relogio(), sumiu: false }); }, x => setViva(v => (v && v.sumiu !== x ? { ...v, sumiu: x } : v))); }, [nuvem, carregar]);
+  const pronto = EMPRESA ? porta === "fora" : hoje !== null; useEffect(() => { if (pronto) guardada().then(async a => { if (!a) return; if (await liberada(a)) seguir(a, false); else setEspera(a); }); }, [pronto, seguir]);
   const alca = viva?.alca; useEffect(() => { if (!alca || !viva) return; return vigiar(alca, viva.visto, async f => { await carregar(f, false); setViva(v => v && { ...v, visto: f.lastModified, hora: relogio() }); }, x => setViva(v => (v && v.sumiu !== x ? { ...v, sumiu: x } : v))); }, [alca, carregar]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Com planilha oficial, o botão abre ela no Excel. Sem ela, escolhe um arquivo do computador.
+  const links = interno?.links ?? LINKS, abrirBase = links ? () => abrirFora(links.principal) : null;
   const abrirPlanilha = async () => { if (espera && await liberada(espera, true)) { seguir(espera, true); return; } const a = await escolher(); if (a) seguir(a, true); else if (a === null) arquivo.current?.click(); };
   useEffect(() => {
     const so = (e: DragEvent) => e.dataTransfer?.types.includes("Files");
@@ -89,25 +98,26 @@ export default function Painel() {
   const trocaModo = (m: Modo) => { setModo(m); scrollTo(0, 0); gravar("modo", m); };
   // Busca o menu e a ficha com o navegador parado, para abrirem na hora
   useEffect(() => { if (hoje === null) return; const r = setTimeout(() => { import("./Menu"); import("./Ficha"); }, 2500); return () => clearTimeout(r); }, [hoje]);
-  const nota = vistas.find(v => v.numero === aberta) ?? null;
+  const [cobrar, setCobrar] = useState(""), nota = vistas.find(v => v.numero === aberta) ?? null;
 
+  if (EMPRESA && hoje === null) return <><input ref={arquivo} type="file" accept=".xlsx" hidden onChange={e => { receber(e.target.files?.[0]); e.target.value = ""; }} /><Entrada estado={porta === "fora" ? "fora" : "abrindo"} erro={erro} pendente={espera?.name ?? ""} calmo={calmo} entrar={() => { setErro(""); setPorta("abrindo"); entrar().catch(() => { setErro("Não consegui abrir o login da Microsoft"); setPorta("fora"); }); }} abrir={abrirPlanilha} /></>;
   return <>
     <div className="cortina" ref={cortina} aria-hidden="true">{[0, 1, 2, 3, 4, 5].map(i => <i key={i} />)}<span><b>0</b></span></div>
     <input ref={arquivo} type="file" accept=".xlsx" hidden onChange={e => { receber(e.target.files?.[0]); e.target.value = ""; }} />
-    {bi ? <div inert={menu !== null} key={idioma}>{hoje !== null && <Tradicional vistas={vistas} hoje={hoje} regras={regras} viva={viva} fonte={fonte} pendente={espera?.name ?? ""} calmo={calmo} abrir={setAberta} aoAbrir={abrirPlanilha} aoMenu={() => setMenu("")} aberto={menu !== null} />}</div>
-    : <div inert={menu !== null} key={idioma}><Topo calmo={calmo} aoTrocar={trocaMovimento} aoAbrir={abrirPlanilha} aoMenu={() => setMenu("")} aberto={menu !== null} />
+    {bi ? <div inert={menu !== null} key={idioma}>{hoje !== null && <Tradicional problemas={revisao.problemas} vistas={vistas} hoje={hoje} regras={regras} viva={viva} fonte={fonte} pendente={espera?.name ?? ""} calmo={calmo} abrir={setAberta} aoAbrir={espera ? abrirPlanilha : abrirBase ?? abrirPlanilha} aoMenu={() => setMenu("")} aberto={menu !== null} />}</div>
+    : <div inert={menu !== null} key={idioma}><Topo calmo={calmo} aoTrocar={trocaMovimento} aoAbrir={abrirBase ?? abrirPlanilha} aoMenu={() => setMenu("")} aberto={menu !== null} />
     {hoje !== null && <main>
       <Abertura viva={viva} pendente={espera?.name ?? ""} vistas={vistas} calmo={calmo} fonte={fonte} hoje={hoje} mostrar={mostrar} aoAbrir={abrirPlanilha} />
       <Prazo vistas={vistas} calmo={calmo} abrir={setAberta} />
       <Panorama vistas={vistas} hoje={hoje} prazo={regras.prazo} calmo={calmo} abrir={setAberta} />
-      <Fila r={proposta} setR={setProposta} aplicar={interno ? aplicar : undefined} notas={notas} regras={regras} hoje={hoje} calmo={calmo} abrir={setAberta} />
+      <Fila r={proposta} setR={setProposta} aplicar={interno ? aplicar : undefined} notas={revisao.notas} regras={regras} hoje={hoje} calmo={calmo} abrir={setAberta} />
       <Fornecedores vistas={vistas} calmo={calmo} mostrar={mostrar} />
       <Notas vistas={vistas} filtro={filtro} setFiltro={setFiltro} fornecedor={fornecedor} setFornecedor={setFornecedor} abrir={setAberta} travado={!!nota || menu !== null} calmo={calmo} />
     </main>}
-    <Rodape viva={!!viva} fonte={fonte} regras={regras} aoAbrir={abrirPlanilha} voltar={voltar} /></div>}
+    <Rodape aoBase={abrirBase} viva={!!viva} fonte={fonte} regras={regras} aoAbrir={abrirPlanilha} voltar={voltar} /></div>}
     {!calmo && !bi && <Rastro />}
-    {menu !== null && hoje !== null && <Menu vistas={vistas} regras={regras} hoje={hoje} calmo={calmo} interno={interno} marca={interno?.marca ?? MARCA} fechar={() => setMenu(null)} comeco={menu} proposta={proposta} propor={setProposta} ligado={ligado} aplicou={aplicou} modo={modo} trocarModo={trocaModo} idioma={idioma} trocarIdioma={trocaIdioma} trocarMovimento={trocaMovimento} aoAbrir={abrirPlanilha} voltar={voltar} registro={registro} registrar={registra} />}
-    {nota && hoje !== null && <Ficha nota={nota} hoje={hoje} regras={regras} calmo={calmo} fechar={() => setAberta(null)} />}
+    {menu !== null && hoje !== null && <Menu links={links} aoBase={abrirBase} vistas={vistas} regras={regras} hoje={hoje} calmo={calmo} interno={interno} marca={interno?.marca ?? MARCA} fechar={() => { setMenu(null); setCobrar(""); }} comeco={menu} marcar={cobrar} proposta={proposta} propor={setProposta} ligado={ligado} aplicou={aplicou} modo={modo} trocarModo={trocaModo} idioma={idioma} trocarIdioma={trocaIdioma} trocarMovimento={trocaMovimento} aoAbrir={abrirPlanilha} voltar={voltar} registro={registro} registrar={registra} />}
+    {nota && hoje !== null && <Ficha nota={nota} hoje={hoje} regras={regras} calmo={calmo} fechar={() => { setAberta(null); }} cobrar={() => { setCobrar(nota.numero); setMenu("envios"); }} />}
     {arrasta && <div className="solte"><p>{t("Solte a planilha aqui")}</p></div>}
     {erro && <div className="erro" role="alert"><span>{t("{0}. Confira se é a planilha de retornos em .xlsx.", t(erro))}</span><button onClick={() => setErro("")}>{t("Fechar")}</button></div>}
   </>;

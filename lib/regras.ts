@@ -60,3 +60,24 @@ export function simular(notas: Nota[], hoje: number, r: Regras, quantos = 20): S
   }
   return { dias, emails, todasEm, semCobranca: [...sem], vencem: vencidas.size };
 }
+
+// O que fazer com cada nota e quem faz. A ordem põe primeiro o que depende de alguém.
+export type Passo = { ordem: number; quem: "pessoa" | "sistema" | "ninguem"; curto: string; valor?: string };
+export function proximo(v: Vista, r: Regras): Passo {
+  if (v.situacao === "retornada") return { ordem: 9, quem: "ninguem", curto: "Nada a fazer" };
+  if (v.situacao === "vencida") return { ordem: 0, quem: "pessoa", curto: "Tratar com o fiscal" };
+  if (v.situacao === "conferir") return { ordem: 1, quem: "pessoa", curto: v.conferir.startsWith("Retorno") ? "Conferir o retorno" : v.conferir.startsWith("Fornecedor") ? "Ler a resposta" : "Conferir a nota" };
+  if (v.situacao === "prazo") return { ordem: 6, quem: "ninguem", curto: "Entra na fila em {0}", valor: data(v.emissao + r.inicio, false) };
+  if (!v.temEmail) return { ordem: 2, quem: "pessoa", curto: "Cadastrar o email" };
+  if (!v.ativa) return { ordem: 3, quem: "pessoa", curto: "Envio desligado nesta nota" };
+  return v.situacao === "aguardando" ? { ordem: 5, quem: "sistema", curto: "Esperar a resposta" } : { ordem: 4, quem: "sistema", curto: "Cobrar, já está na fila" };
+}
+export const podeCobrar = (v: Vista, r: Regras) => (v.situacao === "cobrar" || v.situacao === "aguardando") && v.temEmail && v.idade >= r.inicio && v.idade <= r.prazo;
+
+// Problemas da planilha. Número repetido conta uma vez só, para o saldo não dobrar.
+export type Problema = { nome: string; notas: string[] };
+export function revisar(notas: Nota[], hoje: number): { notas: Nota[]; problemas: Problema[] } {
+  const vistas = new Set<string>(), repetidas = new Set<string>(), unicas = notas.filter(n => { if (vistas.has(n.numero)) { repetidas.add(n.numero); return false; } vistas.add(n.numero); return true; });
+  const abertas = unicas.filter(n => !n.retornada), quais = (f: (n: Nota) => boolean) => abertas.filter(f).map(n => n.numero);
+  return { notas: unicas, problemas: [{ nome: "Número repetido", notas: [...repetidas] }, { nome: "Emissão no futuro", notas: quais(n => n.emissao > hoje) }, { nome: "Sem fornecedor", notas: quais(n => !n.fornecedor) }, { nome: "Saldo zerado ou negativo", notas: quais(n => n.saldo <= 0) }, { nome: "Sem email", notas: quais(n => !n.temEmail) }, { nome: "Sem referência", notas: quais(n => !n.referencia) }, { nome: "Sem valor total", notas: quais(n => n.total === null) }].filter(p => p.notas.length) };
+}

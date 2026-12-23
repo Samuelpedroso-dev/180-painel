@@ -25,13 +25,14 @@ O site abre com dados inventados. Ao escolher a planilha de retornos em .xlsx, p
 
 | Opção | Serve para |
 |---|---|
-| Teste | Conferir as notas e ver o email pronto, sem enviar |
+| Teste | Conferir as notas sem enviar, e mandar um email de teste para os endereços escolhidos |
 | Envios | Disparar cobranças, desligado nesta versão pública |
 | Automação | Ligar, pausar e mudar o limite diário |
 | Histórico | Ver os comandos enviados por este navegador |
+| Links | Abrir planilhas, fluxos e repositórios, só na versão da empresa |
 | Preferências | Visual cinematográfico ou tradicional, idioma, animações e dados |
 
-O visual tradicional é um painel de BI com pizzas, colunas e tabela, em que clicar numa fatia filtra o resto. As preferências ficam guardadas no navegador, em `lib/preferencias.ts`.
+O visual tradicional abre com a lista de trabalho, em ordem do que depende de alguém, e segue com os gráficos. Clicar num número ou numa fatia filtra o resto. No fim ficam os dados para corrigir, como número repetido e campo vazio. As preferências ficam guardadas no navegador, em `lib/preferencias.ts`.
 
 Os textos ficam em português no código e a tradução para o inglês em `lib/idioma.ts`.
 

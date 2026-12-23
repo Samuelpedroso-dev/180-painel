@@ -38,7 +38,7 @@ export async function lerPlanilha(arquivo: File): Promise<{ notas: Nota[]; regra
   const faltam = [["Nota", c.n], ["Fornecedor", c.f], ["Emissão", c.e], ["Pendência na planilha", c.p]].filter(x => (x[1] as number) < 0).map(x => x[0]);
   if (faltam.length) throw new Error("Faltam colunas na aba Remessas, " + faltam.join(", "));
   const dia = (v: string) => Math.floor(Number(v)) - 25569, envios = new Map<string, number[]>();
-  for (const l of (await aba("Envios")).slice(1)) if (l[7] === "Enviado" && l[6] !== "Aviso" && Number(l[1])) envios.set(l[2], [...(envios.get(l[2]) ?? []), dia(l[1])]);
+  for (const l of (await aba("Envios")).slice(1)) if (l[7] === "Enviado" && l[6] !== "Aviso" && l[6] !== "Prova" && Number(l[1])) envios.set(l[2], [...(envios.get(l[2]) ?? []), dia(l[1])]);
   const extra = new Map((await aba("Complementos")).slice(1).map(l => [l[0], l] as const));
   const notas: Nota[] = [];
   for (const l of rem.slice(1)) {
