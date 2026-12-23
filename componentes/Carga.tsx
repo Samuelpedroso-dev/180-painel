@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { t } from "@/lib/idioma";
 // Carregamento da empresa. Partículas espalhadas se juntam até formar o logo, e a tela sobe quando os dados estão prontos.
 const MINIMO = 1900;
-export default function Carga({ logo, pronto, calmo, fim }: { logo: string; pronto: boolean; calmo: boolean; fim: () => void }) {
+export default function Carga({ logo, pronto, calmo, fim, volta }: { volta?: boolean; logo: string; pronto: boolean; calmo: boolean; fim: () => void }) {
   const tela = useRef<HTMLCanvasElement>(null), inicio = useRef(0), [saindo, setSaindo] = useState(false), [nitido, setNitido] = useState(false), acabou = useRef(fim); acabou.current = fim;
   useEffect(() => { inicio.current = performance.now(); }, []);
   useEffect(() => { if (!pronto) return; const falta = Math.max(0, (calmo ? 500 : MINIMO) - (performance.now() - inicio.current)), a = setTimeout(() => setSaindo(true), falta), b = setTimeout(() => acabou.current(), falta + (calmo ? 200 : 750)); return () => { clearTimeout(a); clearTimeout(b); }; }, [pronto, calmo]);
@@ -19,5 +19,5 @@ export default function Carga({ logo, pronto, calmo, fim }: { logo: string; pron
       q = requestAnimationFrame(pinta); };
     img.src = logo; return () => { vivo = false; cancelAnimationFrame(q); };
   }, [logo, calmo]);
-  return <div className={"carga" + (saindo ? " saindo" : "") + (nitido ? " nitida" : "")} role="status" aria-label={t("Carregando")}><canvas ref={tela} aria-hidden="true" /><img src={logo} alt="" width={920} height={320} /><i aria-hidden="true" /></div>;
+  return <div className={"carga" + (volta ? " repete" : "") + (saindo ? " saindo" : "") + (nitido ? " nitida" : "")} role="status" aria-label={t("Carregando")}><canvas ref={tela} aria-hidden="true" /><img src={logo} alt="" width={920} height={320} /></div>;
 }

@@ -105,16 +105,18 @@ export default function Painel() {
   // Busca o menu e a ficha com o navegador parado, para abrirem na hora
   useEffect(() => { if (hoje === null) return; const r = setTimeout(() => { import("./Menu"); import("./Ficha"); }, 2500); return () => clearTimeout(r); }, [hoje]);
   const logo = LOGO || interno?.marca.logo || "";
+  // Clicar na logo repete a abertura e volta ao começo, com a troca escondida atrás dela
+  const [vez, setVez] = useState(0), aoMarca = () => { if (!LOGO) { saltar(0); return; } if (carga) return; setVez(v => v + 1); setCarga(true); setTimeout(() => saltar(0), 350); };
   const [cobrar, setCobrar] = useState(""), nota = vistas.find(v => v.numero === aberta) ?? null;
 
   if (EMPRESA && (!conta || hoje === null)) return <><input ref={arquivo} type="file" accept=".xlsx" hidden onChange={e => { receber(e.target.files?.[0]); e.target.value = ""; }} />{!porta && (!conta || olhou) && <Entrada conta={conta} erro={erro} pendente={espera?.name ?? ""} lendo={lendo} calmo={calmo} entrou={c => { setErro(""); setConta(c); }} abrir={abrirPlanilha} sair={sairDaConta} />}{carga && <Carga logo={LOGO} calmo={calmo} pronto={!porta && (!conta || olhou)} fim={() => setCarga(false)} />}</>;
   const tudo = !EMPRESA || conta?.nivel === "admin", links2 = !EMPRESA || conta?.nivel !== "leitura" ? links : null;
   return <>
-    {carga && <Carga logo={LOGO} calmo={calmo} pronto={hoje !== null} fim={() => setCarga(false)} />}
+    {carga && <Carga key={vez} volta={vez > 0} logo={LOGO} calmo={calmo} pronto={hoje !== null} fim={() => setCarga(false)} />}
     <div className="cortina" ref={cortina} aria-hidden="true">{[0, 1, 2, 3, 4, 5].map(i => <i key={i} />)}<span><b>0</b></span></div>
     <input ref={arquivo} type="file" accept=".xlsx" hidden onChange={e => { receber(e.target.files?.[0]); e.target.value = ""; }} />
-    {bi ? <div inert={menu !== null} key={idioma}>{hoje !== null && <Tradicional mudou={mudou} logo={LOGO_BRANCO || logo} problemas={revisao.problemas} vistas={vistas} hoje={hoje} regras={regras} viva={viva} fonte={fonte} pendente={espera?.name ?? ""} calmo={calmo} abrir={setAberta} aoAbrir={espera ? abrirPlanilha : links2 && abrirBase || abrirPlanilha} aoMenu={() => setMenu("")} aberto={menu !== null} />}</div>
-    : <div inert={menu !== null} key={idioma}><Topo logo={logo} calmo={calmo} aoTrocar={trocaMovimento} aoAbrir={links2 && abrirBase || abrirPlanilha} aoMenu={() => setMenu("")} aberto={menu !== null} />
+    {bi ? <div inert={menu !== null} key={idioma}>{hoje !== null && <Tradicional aoMarca={aoMarca} mudou={mudou} logo={LOGO_BRANCO || logo} problemas={revisao.problemas} vistas={vistas} hoje={hoje} regras={regras} viva={viva} fonte={fonte} pendente={espera?.name ?? ""} calmo={calmo} abrir={setAberta} aoAbrir={espera ? abrirPlanilha : links2 && abrirBase || abrirPlanilha} aoMenu={() => setMenu("")} aberto={menu !== null} />}</div>
+    : <div inert={menu !== null} key={idioma}><Topo logo={logo} aoMarca={aoMarca} calmo={calmo} aoTrocar={trocaMovimento} aoAbrir={links2 && abrirBase || abrirPlanilha} aoMenu={() => setMenu("")} aberto={menu !== null} />
     {hoje !== null && <main>
       <Abertura viva={viva} pendente={espera?.name ?? ""} vistas={vistas} calmo={calmo} fonte={fonte} mostrar={mostrar} aoAbrir={abrirPlanilha} />
       <Prazo vistas={vistas} calmo={calmo} abrir={setAberta} />
