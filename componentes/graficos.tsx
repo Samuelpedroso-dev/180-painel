@@ -51,15 +51,16 @@ export function Barras({ itens, cor, marcada, escolher }: { itens: Barra[]; cor:
 const escala = (max: number) => { const alvo = Math.max(1, max) / 4, b = 10 ** Math.floor(Math.log10(alvo)), passo = Math.max(1, [1, 2, 5, 10].map(x => x * b).find(x => x >= alvo)!), n = Math.ceil(Math.max(1, max) / passo); return { topo: n * passo, marcas: Array.from({ length: n + 1 }, (_, i) => i * passo) }; };
 const H = 250, ESQ = 34, BASE = 28, TOPO = 18;
 
-export type Coluna = { id: string; nome: string; partes: { valor: number; cor: string }[]; dica: string };
+export type Coluna = { id: string; nome: string; partes: { valor: number; cor: string }[]; valor?: string; dica: string };
 export function Colunas({ itens, rotulo }: { itens: Coluna[]; rotulo: string }) {
   const [r, w] = useLargura<HTMLDivElement>(), { dica, em, solta } = useDica(), soma = (c: Coluna) => c.partes.reduce((s, p) => s + p.valor, 0), { topo, marcas } = escala(Math.max(0, ...itens.map(soma)));
   const y = (v: number) => H - BASE - (v / topo) * (H - BASE - TOPO), faixa = (w - ESQ) / Math.max(1, itens.length), larg = Math.min(24, faixa * .6);
-  return <div ref={r} className="bi-tela">{w > 0 && <svg width={w} height={H} role="img" aria-label={rotulo} onPointerLeave={solta}>
+  const extra = itens.some(c => c.valor) && faixa >= 50 ? 18 : 0;
+  return <div ref={r} className="bi-tela">{w > 0 && <svg width={w} height={H + extra} role="img" aria-label={rotulo} onPointerLeave={solta}>
     {marcas.map(m => <g key={m}><line x1={ESQ} x2={w} y1={y(m)} y2={y(m)} className={m ? "bi-grade" : "bi-base"} /><text x={ESQ - 8} y={y(m) + 4} textAnchor="end">{m}</text></g>)}
     {itens.map((c, i) => { const x = ESQ + faixa * i + (faixa - larg) / 2, t = soma(c), vivas = c.partes.filter(p => p.valor > 0); let feito = 0; return <g key={c.id} className="bi-coluna">
       {vivas.map((p, j) => { const y1 = y(feito), y0 = y(feito + p.valor) + (j < vivas.length - 1 ? 2 : 0), k = j === vivas.length - 1 ? Math.min(4, y1 - y0) : 0; feito += p.valor; return <path key={j} fill={p.cor} d={`M${x} ${y1}V${y0 + k}q0 ${-k} ${k} ${-k}H${x + larg - k}q${k} 0 ${k} ${k}V${y1}Z`} />; })}
-      {t > 0 && <text x={x + larg / 2} y={y(t) - 6} textAnchor="middle" className="bi-valor">{t}</text>}{(faixa >= 46 || i % 2 === 0) && <text x={x + larg / 2} y={H - 8} textAnchor="middle">{c.nome}</text>}
+      {t > 0 && c.valor && faixa >= 50 && <text x={x + larg / 2} y={H + 10} textAnchor="middle" className="bi-colval">{c.valor}</text>}{t > 0 && <text x={x + larg / 2} y={y(t) - 6} textAnchor="middle" className="bi-valor">{t}</text>}{(faixa >= 46 || i % 2 === 0) && <text x={x + larg / 2} y={H - 8} textAnchor="middle">{c.nome}</text>}
       <rect x={ESQ + faixa * i} y="0" width={faixa} height={H} fill="transparent" onPointerMove={em(<><b>{c.nome}</b><span>{c.dica}</span></>)} /></g>; })}
   </svg>}<Balao dica={dica} /></div>;
 }

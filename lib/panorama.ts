@@ -4,11 +4,11 @@ import { t } from "./idioma.ts";
 // Calcula onde cada nota fica em cada cena do panorama. Sem desenho aqui, só posições.
 export type Caixa = { x: number; y: number; w: number; h: number };
 export type Alvo = Caixa & { cor: string; oco?: boolean; a: number };
-export type Rotulo = { x: number; y: number; w: number; nome: string; valor: string; meio?: boolean; pilha?: boolean };
+export type Rotulo = { x: number; y: number; w: number; nome: string; valor: string; meio?: boolean; fino?: boolean; pilha?: boolean };
 export type Cena = { alvos: Map<string, Alvo>; rotulos: Rotulo[]; meses?: { de: number; larg: number; x: number } };
 type Grupo = { nome: string; valor: string; l: Vista[]; cor: (v: Vista) => string; oco?: (v: Vista) => boolean };
 export const CENAS = ["Retorno", "Situação", "Idade", "Fornecedores", "Remessa", "Meses", "Previsão"] as const;
-export const COR_SIT: Record<Situacao, string> = { cobrar: "#111111", conferir: "#ffc72c", aguardando: "#4f8dff", prazo: "#c9c9c9", vencida: "#f0443e", retornada: "#ffffff" };
+export const COR_SIT: Record<Situacao, string> = { cobrar: "#063553", conferir: "#ffc72c", aguardando: "#5fa3dd", prazo: "#c5d0d9", vencida: "#f0443e", retornada: "#ffffff" };
 export const FAIXAS = ["até 79 dias", "80 a 120", "121 a 160", "161 a 180", "acima de 180"];
 export const soma = (l: Vista[]) => l.reduce((s, v) => s + v.saldo, 0);
 const TIT = 30, VAO = 3, porNivel = (v: Vista) => CORES[v.nivel];
@@ -49,9 +49,10 @@ function meses(l: Vista[], c: Caixa, cor: (v: Vista) => string): Cena {
   const m = new Map<number, Vista[]>(); for (const v of l) { const k = mesDe(v.limite); m.set(k, [...(m.get(k) ?? []), v]); }
   const de = Math.min(...m.keys()), n = Math.max(...m.keys()) - de + 1, larg = c.w / n, util = larg * .82, pico = Math.max(...[...m.values()].map(x => x.length)), h = c.h - 70; let s = Math.min(46, util), k = 1;
   for (; s > 3; s -= .5) { k = Math.max(1, Math.floor(util / s)); if (Math.ceil(pico / k) * s <= h) break; }
-  const alvos = new Map<string, Alvo>(), rotulos: Rotulo[] = [], chao = c.y + c.h - 34;
+  const alvos = new Map<string, Alvo>(), rotulos: Rotulo[] = [], chao = c.y + c.h - 52;
   for (let i = 0; i < n; i++) { const g = (m.get(de + i) ?? []).sort((a, b) => a.limite - b.limite), x = c.x + i * larg, w = Math.min(k, Math.max(1, g.length)) * s; g.forEach((v, j) => alvos.set(v.numero, { x: x + (larg - w) / 2 + (j % k) * s, y: chao - (Math.floor(j / k) + 1) * s, w: s - Math.min(VAO, s * .25), h: s - Math.min(VAO, s * .25), cor: cor(v), a: 1 }));
-    rotulos.push({ x: x + larg / 2, y: chao + 8, w: larg, nome: larg < 44 && i % 2 ? "" : rotuloMes(de + i), valor: "", meio: true }); if (g.length) rotulos.push({ x: x + larg / 2, y: chao - Math.ceil(g.length / k) * s - 30, w: larg, nome: "", valor: String(g.length), meio: true }); }
+    rotulos.push({ x: x + larg / 2, y: chao + 8, w: larg, nome: larg < 44 && i % 2 ? "" : rotuloMes(de + i), valor: "", meio: true }); if (g.length) rotulos.push({ x: x + larg / 2, y: chao - Math.ceil(g.length / k) * s - 30, w: larg, nome: "", valor: String(g.length), meio: true });
+    if (g.length && larg >= 44) rotulos.push({ x: x + larg / 2, y: chao + 26, w: larg, nome: "", valor: curto(soma(g)).replace("R$ ", ""), meio: true, fino: true }); }
   return { alvos, rotulos, meses: { de, larg, x: c.x } };
 }
 
@@ -64,6 +65,6 @@ export function agrupar(todas: Vista[]): Dados {
     fornecedores: [...ord.slice(0, 5).map(([x, l]) => valor(x, l)), ...(resto.length ? [valor(t("Outros {0}", resto.length), resto.flatMap(x => x[1]))] : [])], tipos: [conta(t("Industrialização"), abertas.filter(v => !simbolica(v.operacao)), porNivel), conta(t("Simbólica"), abertas.filter(v => simbolica(v.operacao)), porNivel)] };
 }
 export function montar(k: number, d: Dados, c: Caixa, hoje: number): Cena {
-  if (!d.abertas.length || k === 0) { const voltou = d.todas.filter(v => v.situacao === "retornada"), n = d.todas.length; return blocos([{ nome: t("Já retornaram"), valor: `${voltou.length}, ${pct(voltou.length, n)}`, l: voltou, cor: () => "#111111", oco: () => true }, { nome: t("Ainda em aberto"), valor: `${d.abertas.length}, ${pct(d.abertas.length, n)}`, l: d.abertas, cor: () => "#111111" }], c); }
-  return k === 1 ? blocos(d.situacoes, c) : k === 2 ? faixas(d.idades, c) : k === 3 ? areas(d.fornecedores, c) : k === 4 ? blocos(d.tipos, c) : meses(d.abertas, c, v => (v.limite < hoje ? "#f0443e" : k === 5 ? "#4f8dff" : "#c9c9c9"));
+  if (!d.abertas.length || k === 0) { const voltou = d.todas.filter(v => v.situacao === "retornada"), n = d.todas.length; return blocos([{ nome: t("Já retornaram"), valor: `${voltou.length}, ${pct(voltou.length, n)}`, l: voltou, cor: () => "#063553", oco: () => true }, { nome: t("Ainda em aberto"), valor: `${d.abertas.length}, ${pct(d.abertas.length, n)}`, l: d.abertas, cor: () => "#063553" }], c); }
+  return k === 1 ? blocos(d.situacoes, c) : k === 2 ? faixas(d.idades, c) : k === 3 ? areas(d.fornecedores, c) : k === 4 ? blocos(d.tipos, c) : meses(d.abertas, c, v => (v.limite < hoje ? "#f0443e" : k === 5 ? "#5fa3dd" : "#c5d0d9"));
 }

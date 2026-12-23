@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { data, reais, type Vista } from "@/lib/regras";
 import { gsap, SplitText, useGSAP } from "./gsap"; import Reticula from "./Reticula"; import Numero from "./Numero"; import { FILTROS, type Filtro } from "./Painel";
 const LEITURAS: { f: Filtro; um: string[]; varios: string[]; rotulo: string; cor: string }[] = [
-  { f: "cobrar", um: ["nota", "para", "cobrar"], varios: ["notas", "para", "cobrar"], rotulo: "Prontas para cobrança", cor: "#111111" },
+  { f: "cobrar", um: ["nota", "para", "cobrar"], varios: ["notas", "para", "cobrar"], rotulo: "Prontas para cobrança", cor: "#063553" },
   { f: "logo", um: ["vence", "em até", "30 dias"], varios: ["vencem", "em até", "30 dias"], rotulo: "Perto do limite legal", cor: "#f0443e" },
-  { f: "nunca", um: ["nunca", "foi", "cobrada"], varios: ["nunca", "foram", "cobradas"], rotulo: "Sem nenhum contato", cor: "#4f8dff" },
+  { f: "nunca", um: ["nunca", "foi", "cobrada"], varios: ["nunca", "foram", "cobradas"], rotulo: "Sem nenhum contato", cor: "#5fa3dd" },
   { f: "conferir", um: ["parada", "para", "conferir"], varios: ["paradas", "para", "conferir"], rotulo: "Dependem de uma pessoa", cor: "#e2a800" },
 ];
 export default function Abertura({ vistas, calmo, fonte, hoje, mostrar, aoAbrir, viva, pendente }: { viva: { hora: string; sumiu: boolean } | null; pendente: string; vistas: Vista[]; calmo: boolean; fonte: string | null; hoje: number; mostrar: (f: Filtro) => void; aoAbrir: () => void }) {

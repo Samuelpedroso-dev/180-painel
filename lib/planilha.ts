@@ -38,15 +38,17 @@ export async function lerPlanilha(arquivo: File): Promise<{ notas: Nota[]; regra
   const faltam = [["Nota", c.n], ["Fornecedor", c.f], ["Emissão", c.e], ["Pendência na planilha", c.p]].filter(x => (x[1] as number) < 0).map(x => x[0]);
   if (faltam.length) throw new Error("Faltam colunas na aba Remessas, " + faltam.join(", "));
   const dia = (v: string) => Math.floor(Number(v)) - 25569, envios = new Map<string, number[]>();
-  for (const l of (await aba("Envios")).slice(1)) if (l[7] === "Enviado" && l[6] !== "Aviso" && l[6] !== "Prova" && Number(l[1])) envios.set(l[2], [...(envios.get(l[2]) ?? []), dia(l[1])]);
+  // Só contam as cobranças do ambiente em uso. Teste, Piloto e Produção têm históricos separados
+  const amb = (await aba("Regras")).find(l => l[0]?.trim() === "Ambiente")?.[1]?.trim() || "Teste";
+  for (const l of (await aba("Envios")).slice(1)) if (l[7] === "Enviado" && (l[8] || "Teste") === amb && l[6] !== "Aviso" && l[6] !== "Prova" && Number(l[1])) envios.set(l[2], [...(envios.get(l[2]) ?? []), dia(l[1])]);
   const extra = new Map((await aba("Complementos")).slice(1).map(l => [l[0], l] as const));
   const notas: Nota[] = [];
   for (const l of rem.slice(1)) {
     const g = (i: number) => (i < 0 ? "" : (l[i] ?? "").trim()); if (!g(c.n) || !Number(g(c.e))) continue;
     const dec = g(c.d), pend = g(c.p).toUpperCase(), x = extra.get(g(c.n)), falta = dec === "Ainda falta";
-    const conferir = falta || dec === "Retornou" ? "" : pend.startsWith("SAIU") ? "Saiu da entrada" : !pend.startsWith("PENDENTE") ? "" : g(c.k) ? "Retorno encontrado, " + g(c.k) : g(c.r) ? "Fornecedor respondeu, " + g(c.r) : "";
+    const conferir = falta || dec === "Retornou" ? "" : pend.startsWith("SAIU") ? "Saiu da entrada" : !pend.startsWith("PENDENTE") ? "" : g(c.k) ? "Retorno encontrado, " + g(c.k) : / em XML$/.test(g(c.r)) ? "Fornecedor respondeu, " + g(c.r) : "";
     notas.push({ numero: g(c.n), fornecedor: g(c.f), emissao: dia(g(c.e)), saldo: Number(g(c.s)) || 0, operacao: g(c.o), retornada: dec === "Retornou" || (!falta && !pend.startsWith("PENDENTE") && !pend.startsWith("SAIU")), ativa: c.a < 0 || g(c.a) === "Sim",
-      conferir, temEmail: (g(c.m1) + g(c.m2)).includes("@"), referencia: x?.[1] ?? "", total: x?.[2] && Number(x[2]) ? Number(x[2]) : null, envios: envios.get(g(c.n)) ?? [] });
+      conferir, temEmail: (g(c.m1) + g(c.m2)).includes("@"), referencia: x?.[1] ?? "", total: x?.[2] && Number(x[2]) ? Number(x[2]) : null, envios: envios.get(g(c.n)) ?? [], resposta: falta ? "" : g(c.r), origem: x?.[4] ?? "", donoOrigem: x?.[5] ?? "" });
   }
   const rg = await aba("Regras"), acha = (t: string) => rg.find(l => (l[0] ?? "").startsWith(t))?.[1];
   // As regras têm nome na planilha. Sem o nome, vale o texto da aba Regras.

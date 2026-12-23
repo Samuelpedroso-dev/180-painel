@@ -1,7 +1,7 @@
 "use client";
 import { useRef } from "react";
 import { t } from "@/lib/idioma"; import { DOMINIO, temConta } from "@/lib/empresa";
-import { gsap, useGSAP } from "./gsap";
+import { gsap, useGSAP } from "./gsap"; import { LOGO, Selo } from "./Topo";
 // Porta de entrada da empresa. A contagem anda junto com a régua, e o peso dos números responde ao mouse.
 export default function Entrada({ estado, erro, pendente, calmo, entrar, abrir }: { estado: "abrindo" | "fora"; erro: string; pendente: string; calmo: boolean; entrar: () => void; abrir: () => void }) {
   const raiz = useRef<HTMLDivElement>(null), abrindo = estado === "abrindo";
@@ -22,7 +22,7 @@ export default function Entrada({ estado, erro, pendente, calmo, entrar, abrir }
       <div className="ent-meio"><div className="ent-num" role="img" aria-label="180">{["1", "8", "0"].map((n, i) => <span key={i} aria-hidden="true">{n}</span>)}</div>
         <div className="ent-regua" aria-hidden="true"><i /><b /></div><div className="ent-pontas" aria-hidden="true"><span className="ent-ponta">{t("Emissão")}</span><span className="ent-ponta">{t("Limite")}</span></div></div>
       <p>{t("Os dados ficam no OneDrive da empresa. Este site não guarda nada.")}</p></aside>
-    <main className="ent-porta"><div className="ent-caixa" key={estado}>{abrindo ? <><h1>{t("Abrindo")}</h1><p role="status">{t("Procurando a sua conta e a planilha.")}</p></>
+    <main className="ent-porta"><div className="ent-caixa" key={estado}>{LOGO && <Selo logo={LOGO} />}{abrindo ? <><h1>{t("Abrindo")}</h1><p role="status">{t("Procurando a sua conta e a planilha.")}</p></>
       : <><h1>{t("Entrar")}</h1><p>{temConta ? t("Use a sua conta Microsoft @{0}. Se ela já estiver aberta neste navegador, a entrada é direta.", DOMINIO) : t("A entrada com a conta Microsoft @{0} ainda espera a liberação da TI.", DOMINIO)}</p>
         {erro && <p className="ent-erro" role="alert">{t(erro)}</p>}
         <button className="ent-forte" disabled={!temConta} onClick={entrar}>{t("Entrar com a conta Microsoft")}</button>

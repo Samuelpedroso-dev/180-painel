@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { t } from "@/lib/idioma"; import { CORES, nivelDe } from "@/lib/regras";
 // O rastro do mouse é a régua do prazo, do azul ao vermelho. Sobre uma nota ele assume a cor dela.
 const rgb = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-const REGUA = ["#4f8dff", "#8a7bf0", "#ffc72c", "#ff8a3c", "#f0443e"].map(rgb);
+const REGUA = ["#5fa3dd", "#a9b58c", "#ffc72c", "#ff8a3c", "#f0443e"].map(rgb);
 const N = 44;
 export default function Rastro() {
   const tela = useRef<HTMLCanvasElement>(null), etiqueta = useRef<HTMLDivElement>(null);

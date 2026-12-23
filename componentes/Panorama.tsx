@@ -23,10 +23,10 @@ function Panorama({ vistas, hoje, prazo, calmo, abrir }: { vistas: Vista[]; hoje
       const arco = Math.sin(Math.PI * k) * Math.min(70, Math.hypot(para.x - de.x, para.y - de.y) * .14); a.x = de.x + (para.x - de.x) * k; a.y = de.y + (para.y - de.y) * k - arco; a.w = de.w + (para.w - de.w) * k; a.h = de.h + (para.h - de.h) * k; a.a = de.a + (para.a - de.a) * k; a.oco = k > .5 ? para.oco : de.oco;
       if (a.a < .01) continue; const vence = s.cena === ULTIMA && b.v.limite < s.dia; if (vence && !b.rubro) b.rubro = agora; else if (!vence) b.rubro = 0;
       const p = b.rubro ? Math.min(1, (agora - b.rubro) / 420) : 1; if (p < 1) vivo = true; const c1 = ler(de.cor), c2 = ler(para.cor), cor = vence ? "#f0443e" : `rgb(${c1.map((v, i) => Math.round(v + (c2[i] - v) * k)).join()})`, z = (vence && p < 1 ? 1 + Math.sin(p * Math.PI) * .45 : 1) * (s.sobre === b.v.numero ? 1.12 : 1), w = a.w * z, h = a.h * z, px = a.x - (w - a.w) / 2, py = a.y - (h - a.h) / 2 - (vence && p < 1 ? Math.sin(p * Math.PI) * 9 : 0);
-      x.globalAlpha = a.a; if (a.oco) { x.strokeStyle = "#111"; x.lineWidth = 1.5; x.strokeRect(px + .75, py + .75, Math.max(0, w - 1.5), Math.max(0, h - 1.5)); } else { x.fillStyle = cor; x.fillRect(px, py, w, h); }
+      x.globalAlpha = a.a; if (a.oco) { x.strokeStyle = "#063553"; x.lineWidth = 1.5; x.strokeRect(px + .75, py + .75, Math.max(0, w - 1.5), Math.max(0, h - 1.5)); } else { x.fillStyle = cor; x.fillRect(px, py, w, h); }
     }
     x.globalAlpha = 1; const m = s.plano?.meses;
-    if (s.cena === ULTIMA && m) { const q = new Date(s.dia * 864e5), dias = new Date(Date.UTC(q.getUTCFullYear(), q.getUTCMonth() + 1, 0)).getUTCDate(), px = Math.min(s.caixa.x + s.caixa.w, m.x + (mesDe(s.dia) - m.de + (q.getUTCDate() - 1) / dias) * m.larg); if (px >= m.x) { x.fillStyle = "#111"; x.fillRect(px - 1, s.caixa.y, 2, s.caixa.h - 34); } }
+    if (s.cena === ULTIMA && m) { const q = new Date(s.dia * 864e5), dias = new Date(Date.UTC(q.getUTCFullYear(), q.getUTCMonth() + 1, 0)).getUTCDate(), px = Math.min(s.caixa.x + s.caixa.w, m.x + (mesDe(s.dia) - m.de + (q.getUTCDate() - 1) / dias) * m.larg); if (px >= m.x) { x.fillStyle = "#063553"; x.fillRect(px - 1, s.caixa.y, 2, s.caixa.h - 34); } }
     if (vivo && s.visto) s.quadro = requestAnimationFrame(pintar);
   }, []);
   const acorda = useCallback(() => { const s = e.current; if (!s.quadro && s.visto) s.quadro = requestAnimationFrame(pintar); }, [pintar]);
@@ -37,7 +37,7 @@ function Panorama({ vistas, hoje, prazo, calmo, abrir }: { vistas: Vista[]; hoje
   const arruma = useCallback((k: number, anima: boolean) => {
     const s = e.current; if (!s.w) return; const largo = s.w >= 900, pad = Math.min(48, Math.max(18, s.w * .035)); s.caixa = largo ? { x: s.w * .43, y: 118, w: s.w * .57 - pad, h: s.h - 118 - 64 } : { x: pad, y: s.h * .39, w: s.w - pad * 2, h: s.h * .61 - 62 };
     const plano = montar(k, d, s.caixa, hoje), antes = new Map(s.blocos.map(b => [b.v.numero, b])), n = d.todas.length; s.plano = plano; s.cena = k; s.inicio = performance.now();
-    s.blocos = d.todas.map((v, i) => { const b = antes.get(v.numero), alvo = plano.alvos.get(v.numero), fora = { x: s.w * (.45 + .5 * ((i * 37) % 100) / 100), y: -90, w: 22, h: 22, cor: "#111111", oco: true, a: 0 }, para = alvo ?? fora, de = b ? { ...b.agora, cor: b.para.cor } : { ...para, a: 0, y: para.y + 60 }; return { v, de: anima ? de : { ...para }, para, agora: { ...(anima ? de : para) }, atraso: anima ? (i / Math.max(1, n)) * 380 : 0, rubro: anima ? 0 : 1 }; });
+    s.blocos = d.todas.map((v, i) => { const b = antes.get(v.numero), alvo = plano.alvos.get(v.numero), fora = { x: s.w * (.45 + .5 * ((i * 37) % 100) / 100), y: -90, w: 22, h: 22, cor: "#063553", oco: true, a: 0 }, para = alvo ?? fora, de = b ? { ...b.agora, cor: b.para.cor } : { ...para, a: 0, y: para.y + 60 }; return { v, de: anima ? de : { ...para }, para, agora: { ...(anima ? de : para) }, atraso: anima ? (i / Math.max(1, n)) * 380 : 0, rubro: anima ? 0 : 1 }; });
     if (!anima) s.inicio = -1e6; setRotulos(plano.rotulos); acorda();
   }, [d, hoje, acorda]);
 
@@ -57,7 +57,7 @@ function Panorama({ vistas, hoje, prazo, calmo, abrir }: { vistas: Vista[]; hoje
   const ir = (k: number) => { const g = gatilho.current; if (!g || calmo) { setCena(k); return; } saltar(g.start + ((k * PASSO + .12) / TOTAL) * (g.end - g.start)); };
 
   const acha = (ev: React.PointerEvent | React.MouseEvent) => { const r = tela.current!.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; return e.current.blocos.find(({ agora: a }) => a.a > .5 && x >= a.x - 1 && x <= a.x + a.w + 1 && y >= a.y - 1 && y <= a.y + a.h + 1); };
-  const mexe = (ev: React.PointerEvent) => { const b = acha(ev), c = tela.current!; if (b) c.dataset.idade = String(b.v.idade); else delete c.dataset.idade; c.style.cursor = b ? "pointer" : ""; c.title = b ? t("Nota {0}, {1}", b.v.numero, b.v.fornecedor) + ", " + reais(b.v.saldo) : ""; const n = b?.v.numero ?? ""; if (n !== e.current.sobre) { e.current.sobre = n; acorda(); } };
+  const mexe = (ev: React.PointerEvent) => { const b = acha(ev), c = tela.current!; if (b) { c.dataset.idade = String(b.v.idade); c.dataset.nota = b.v.fornecedor + "\n" + reais(b.v.saldo) + "\n" + t("Nota {0}", b.v.numero) + ", " + t("{0} dias", b.v.idade); } else { delete c.dataset.idade; delete c.dataset.nota; } c.style.cursor = b ? "pointer" : ""; const n = b?.v.numero ?? ""; if (n !== e.current.sobre) { e.current.sobre = n; acorda(); } };
 
   const maior = <T extends { l: Vista[] }>(l: T[], f: (x: Vista[]) => number) => l.reduce((a, b) => (f(b.l) > f(a.l) ? b : a), l[0]), { abertas, total } = d, n = abertas.length, voltou = vistas.length - n;
   const sit = maior(d.situacoes, l => l.length), ida = maior(d.idades, soma), seis = d.fornecedores.slice(0, 5), [ind, sim] = d.tipos, porMes = new Map<number, Vista[]>(); for (const v of abertas) porMes.set(mesDe(v.limite), [...(porMes.get(mesDe(v.limite)) ?? []), v]);
@@ -73,7 +73,7 @@ function Panorama({ vistas, hoje, prazo, calmo, abrir }: { vistas: Vista[]; hoje
   return <div id="panorama"><section className="panorama" ref={raiz} aria-label={t("Panorama")}>
     <canvas ref={tela} aria-hidden="true" onPointerMove={mexe} onPointerLeave={() => { e.current.sobre = ""; acorda(); }} onClick={ev => { const b = acha(ev); if (b) abrir(b.v.numero); }} />
     <div className="pan-texto"><h2 ref={titulo} key={cena + TEXTOS[cena][0]}>{TEXTOS[cena][0]}</h2>{cena < ULTIMA && <p>{junto(TEXTOS[cena][1])}</p>}<p className="pan-conta" ref={contador} hidden={cena !== ULTIMA || !n}><b>0</b><span /></p>{calmo && cena === ULTIMA && <input type="range" min={0} max={SEMANAS} value={semana} onChange={x => setSemana(Number(x.target.value))} aria-label={t("Semanas à frente")} />}</div>
-    <div className="pan-rotulos" key={cena} style={calmo ? { animation: "none" } : undefined}>{rotulos.map((r, i) => <div key={i} className={r.meio ? "meio" : r.pilha ? "empilha" : ""} style={{ left: r.x, top: r.y, width: r.w }}>{r.nome && <span>{r.nome}</span>}{r.valor && <b>{r.valor}</b>}</div>)}</div>
+    <div className="pan-rotulos" key={cena} style={calmo ? { animation: "none" } : undefined}>{rotulos.map((r, i) => <div key={i} className={r.fino ? "meio fino" : r.meio ? "meio" : r.pilha ? "empilha" : ""} style={{ left: r.x, top: r.y, width: r.w }}>{r.nome && <span>{r.nome}</span>}{r.valor && <b>{r.valor}</b>}</div>)}</div>
     <nav className="pan-passos" aria-label={t("Cenas do panorama")}>{CENAS.map((c, k) => <button key={c} aria-current={k === cena ? "step" : undefined} onClick={() => ir(k)}><i />{<span>{t(c)}</span>}</button>)}</nav>
   </section></div>;
 }

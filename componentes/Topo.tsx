@@ -4,7 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { irPara } from "./Painel";
 export const SECOES = [["hoje", "Hoje"], ["prazo", "Prazo"], ["panorama", "Panorama"], ["fila", "Fila"], ["fornecedores", "Fornecedores"], ["notas", "Notas"]] as const;
 export const Marca = () => <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 3h12v6h6v12H9v-6H3z" fill="currentColor" /><path d="M9 15V9h6" fill="none" stroke="var(--furo,#fff)" strokeWidth="2.4" /></svg>;
-export default function Topo({ calmo, aoTrocar, aoAbrir, aoMenu, aberto }: { calmo: boolean; aoTrocar: () => void; aoAbrir: () => void; aoMenu: () => void; aberto: boolean }) {
+// Com logo nas versões da empresa, com o símbolo do 180 na pública
+export const LOGO = process.env.NEXT_PUBLIC_LOGO ?? "";
+export const Selo = ({ logo }: { logo: string }) => logo ? <img className="logo" src={logo} width={402} height={59} alt={t("Logo da empresa")} /> : <Marca />;
+export default function Topo({ logo, calmo, aoTrocar, aoAbrir, aoMenu, aberto }: { logo: string; calmo: boolean; aoTrocar: () => void; aoAbrir: () => void; aoMenu: () => void; aberto: boolean }) {
   const barra = useRef<HTMLDivElement>(null), [atual, setAtual] = useState("hoje"), [menu, setMenu] = useState(false);
   useEffect(() => {
     let q = 0; const f = () => { q = 0; const alt = document.documentElement.scrollHeight - innerHeight; barra.current?.style.setProperty("--p", String(alt > 0 ? scrollY / alt : 0));
@@ -13,7 +16,7 @@ export default function Topo({ calmo, aoTrocar, aoAbrir, aoMenu, aberto }: { cal
   }, []);
   const vai = (id: string) => (e: React.MouseEvent) => { e.preventDefault(); setMenu(false); irPara(id); };
   return <header className={"topo" + (menu ? " aberto" : "")}><nav aria-label={t("Principal")}>
-    <a className="marca" href="#hoje" onClick={vai("hoje")} aria-label={t("180, início")}><Marca /><b>180</b></a>
+    <a className="marca" href="#hoje" onClick={vai("hoje")} aria-label={t("180, início")}><Selo logo={logo} /><b>180</b></a>
     <div className="elos" id="menu">{SECOES.map(([id, n]) => <a key={id} href={"#" + id} onClick={vai(id)} aria-current={atual === id ? "true" : undefined}>{t(n)}</a>)}
       <button onClick={aoTrocar} aria-pressed={!calmo}>{t(calmo ? "Ligar animações" : "Reduzir animações")}</button></div>
     <div className="reticula" ref={barra} aria-hidden="true"><i /></div>

@@ -4,13 +4,13 @@ export type Situacao = "cobrar" | "aguardando" | "conferir" | "prazo" | "vencida
 export type Nivel = 0 | 1 | 2 | 3 | 4;
 export type Nota = {
   numero: string; fornecedor: string; emissao: number; saldo: number; operacao: string;
-  retornada: boolean; ativa: boolean; conferir: string; temEmail: boolean; referencia: string; total: number | null; envios: number[];
+  retornada: boolean; ativa: boolean; conferir: string; temEmail: boolean; referencia: string; total: number | null; envios: number[]; resposta?: string; origem?: string; donoOrigem?: string;
 };
 export type Regras = { prazo: number; inicio: number; repetir: number; maximo: number };
 export type Vista = Nota & { idade: number; restam: number; limite: number; situacao: Situacao; nivel: Nivel; falta: string[]; ultimo: number | null };
 
 export const PADRAO: Regras = { prazo: 180, inicio: 80, repetir: 2, maximo: 5 };
-export const CORES = ["#c9c9c9", "#4f8dff", "#ffc72c", "#f0443e", "#111111"] as const;
+export const CORES = ["#c5d0d9", "#5fa3dd", "#ffc72c", "#f0443e", "#063553"] as const;
 export const NOMES: Record<Situacao, string> = { cobrar: "Para cobrar", aguardando: "Aguardando resposta", conferir: "Para conferir", prazo: "No prazo", vencida: "Passou do prazo", retornada: "Retornada" };
 
 const FERIADOS = ["01/01", "21/04", "01/05", "09/07", "07/09", "12/10", "02/11", "15/11", "20/11", "25/12", "2026-02-16", "2026-02-17", "2026-04-03", "2026-06-04", "2027-02-08", "2027-02-09", "2027-03-26", "2027-05-27"];
@@ -66,6 +66,8 @@ export type Passo = { ordem: number; quem: "pessoa" | "sistema" | "ninguem"; cur
 export function proximo(v: Vista, r: Regras): Passo {
   if (v.situacao === "retornada") return { ordem: 9, quem: "ninguem", curto: "Nada a fazer" };
   if (v.situacao === "vencida") return { ordem: 0, quem: "pessoa", curto: "Tratar com o fiscal" };
+  // Resposta sem a nota certa não para a cobrança, mas alguém precisa ler
+  if (v.resposta && !v.conferir) return { ordem: 1, quem: "pessoa", curto: "Ler a resposta" };
   if (v.situacao === "conferir") return { ordem: 1, quem: "pessoa", curto: v.conferir.startsWith("Retorno") ? "Conferir o retorno" : v.conferir.startsWith("Fornecedor") ? "Ler a resposta" : "Conferir a nota" };
   if (v.situacao === "prazo") return { ordem: 6, quem: "ninguem", curto: "Entra na fila em {0}", valor: data(v.emissao + r.inicio, false) };
   if (!v.temEmail) return { ordem: 2, quem: "pessoa", curto: "Cadastrar o email" };

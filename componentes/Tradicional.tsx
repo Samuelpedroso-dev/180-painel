@@ -3,10 +3,10 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { t } from "@/lib/idioma"; import { gravar, lerJson } from "@/lib/preferencias";
 import { CORES, NOMES, data, proximo, reais, simular, type Problema, type Regras, type Situacao, type Vista } from "@/lib/regras"; import { curto, mesDe, rotuloMes, simbolica } from "@/lib/formato"; import { FAIXAS, soma } from "@/lib/panorama"; import { FILTROS, type Filtro } from "./Painel";
 import { Area, Barras, Colunas, Pizza } from "./graficos";
-import { Marca } from "./Topo";
+import { Selo } from "./Topo";
 // O mesmo painel com cara de BI. Clicar numa fatia, legenda ou barra filtra todos os outros gráficos.
-const SITUACOES: [Situacao, string][] = [["cobrar", "#257de0"], ["conferir", "#f2a600"], ["aguardando", "#6a4ce2"], ["prazo", "#00b894"], ["vencida", "#ec4647"]];
-const CATEGORIAS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"], AZUL = "#257de0", VERMELHO = "#ec4647", OUTROS = "~outros";
+const SITUACOES: [Situacao, string][] = [["cobrar", "#347ac0"], ["conferir", "#f2a600"], ["aguardando", "#6a4ce2"], ["prazo", "#00b894"], ["vencida", "#ec4647"]];
+const CATEGORIAS = ["#347ac0", "#f47230", "#00b894", "#f2a600", "#ee7fac"], AZUL = "#347ac0", VERMELHO = "#ec4647", OUTROS = "~outros";
 const tipoDe = (v: Vista) => (simbolica(v.operacao) ? "simbolica" : "industrializacao"), limpo = (x: string) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 type Dim = "situacao" | "faixa" | "fornecedor" | "tipo" | "foco"; type Filtros = Record<Dim, string>;
 const LIMPO: Filtros = { situacao: "", faixa: "", fornecedor: "", tipo: "", foco: "" }, PAGINA = 10;
@@ -17,7 +17,7 @@ const conta = (n: number) => n + " " + t(n === 1 ? "nota" : "notas");
 const Cartao = ({ titulo, sub, vao, larga, children }: { larga?: boolean; titulo: string; sub?: string; vao: number; children: ReactNode }) => <section className={"bi-cartao" + (larga ? " larga" : "")} style={{ ["--vao" as string]: vao }}><h2>{titulo}</h2>{sub && <p>{sub}</p>}{children}</section>;
 
 const Fazer = ({ v, r }: { v: Vista; r: Regras }) => { const p = proximo(v, r); return <span className={"bi-fazer " + p.quem}>{t(p.curto, p.valor ?? "")}</span>; };
-export default function Tradicional({ problemas, vistas, hoje, regras, viva, fonte, pendente, calmo, abrir, aoAbrir, aoMenu, aberto }: { problemas: Problema[]; vistas: Vista[]; hoje: number; regras: Regras; viva: { hora: string; sumiu: boolean } | null; fonte: string | null; pendente: string; calmo: boolean; abrir: (n: string) => void; aoAbrir: () => void; aoMenu: () => void; aberto: boolean }) {
+export default function Tradicional({ problemas, vistas, hoje, regras, viva, fonte, pendente, calmo, abrir, aoAbrir, aoMenu, aberto, logo }: { logo: string; problemas: Problema[]; vistas: Vista[]; hoje: number; regras: Regras; viva: { hora: string; sumiu: boolean } | null; fonte: string | null; pendente: string; calmo: boolean; abrir: (n: string) => void; aoAbrir: () => void; aoMenu: () => void; aberto: boolean }) {
   const [f, setF] = useState<Filtros>(LIMPO), [salva] = useState(() => lerJson<{ campo: Campo; desce: boolean }>("lista", { campo: "passo", desce: false })), [campo, setCampo] = useState<Campo>(COLS.some(c => c[0] === salva.campo) ? salva.campo : "passo"), [desce, setDesce] = useState(salva.desce === true), [pagina, setPagina] = useState(0), [busca, setBusca] = useState(""), [copiou, setCopiou] = useState("");
   useEffect(() => gravar("lista", JSON.stringify({ campo, desce })), [campo, desce]);
   const muda = (d: Dim, x: string) => { setPagina(0); setF(a => ({ ...a, [d]: a[d] === x ? "" : x })); };
@@ -36,7 +36,7 @@ export default function Tradicional({ problemas, vistas, hoje, regras, viva, fon
   const tipos = [["industrializacao", "Industrialização", AZUL], ["simbolica", "Simbólica", "#f47230"]].map(([id, nome, cor]) => { const l = porTipo.filter(v => tipoDe(v) === id); return { id, nome: t(nome), valor: l.length, cor, dica: reais(soma(l)) }; });
   const barras = nomes.map(n => { const l = porForn.filter(v => v.fornecedor === n); return { id: n, nome: n, valor: l.length, dica: reais(soma(l)) }; }).filter(x => x.valor).sort((a, b) => b.valor - a.valor).slice(0, 8);
   const meses = [...new Set(abertas.map(v => mesDe(v.limite)))].sort((a, b) => a - b), cheios = meses.length ? Array.from({ length: Math.min(14, meses[meses.length - 1] - meses[0] + 1) }, (_, i) => meses[0] + i) : [];
-  const colunas = cheios.map(m => { const l = sel.filter(v => mesDe(v.limite) === m), p = l.filter(v => v.limite < hoje).length; return { id: String(m), nome: rotuloMes(m), partes: [{ valor: p, cor: VERMELHO }, { valor: l.length - p, cor: AZUL }], dica: conta(l.length) + ", " + reais(soma(l)) }; });
+  const colunas = cheios.map(m => { const l = sel.filter(v => mesDe(v.limite) === m), p = l.filter(v => v.limite < hoje).length; return { id: String(m), nome: rotuloMes(m), partes: [{ valor: p, cor: VERMELHO }, { valor: l.length - p, cor: AZUL }], valor: curto(soma(l)).replace("R$ ", ""), dica: conta(l.length) + ", " + reais(soma(l)) }; });
   const pontos = Array.from({ length: 27 }, (_, i) => { const d = hoje + i * 7, l = sel.filter(v => v.limite < d); return { nome: data(d, false), valor: l.length, dica: conta(l.length) + ", " + reais(soma(l)) }; });
 
   // A previsão usa a fila inteira, e o filtro só escolhe o que aparece
@@ -50,7 +50,7 @@ export default function Tradicional({ problemas, vistas, hoje, regras, viva, fon
   const seletor = (d: Dim, rotulo: string, ops: [string, string][]) => <label><span>{t(rotulo)}</span><select value={f[d]} onChange={e => { setPagina(0); setF({ ...f, [d]: e.target.value }); }}><option value="">{t("Todos")}</option>{ops.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>;
 
   return <div className={"bi" + (calmo ? " calmo" : "")}>
-    <header className="bi-topo"><Marca /><h1>180</h1><p>{viva ? <span className={"vivo" + (viva.sumiu ? " parou" : "")}><i />{viva.sumiu ? t("Perdi o acesso à planilha. Tentando de novo.") : t("Ao vivo, lida às {0}", viva.hora)}</span> : fonte ? t("Lendo {0}", t(fonte)) : t("Dados inventados para demonstração.")}</p>
+    <header className="bi-topo"><Selo logo={logo} /><h1>180</h1><p>{viva ? <span className={"vivo" + (viva.sumiu ? " parou" : "")}><i />{viva.sumiu ? t("Perdi o acesso à planilha. Tentando de novo.") : t("Ao vivo, lida às {0}", viva.hora)}</span> : fonte ? t("Lendo {0}", t(fonte)) : t("Dados inventados para demonstração.")}</p>
       <button className="bi-botao" onClick={aoAbrir}>{pendente ? t("Continuar ao vivo") : t("Abrir planilha")}</button><button className="menu180" onClick={aoMenu} aria-haspopup="dialog" aria-expanded={aberto}><span>{t("Menu")}</span><i /><i /><i /></button></header>
     <main className="bi-corpo">
       <div className="bi-filtros">{seletor("fornecedor", "Fornecedor", [...[...nomes].sort((a, b) => a.localeCompare(b)).map(n => [n, n] as [string, string]), ...(f.fornecedor === OUTROS ? [[OUTROS, t("Outros {0}", nomes.length - 5)] as [string, string]] : [])])}{seletor("situacao", "Situação", SITUACOES.map(([s]) => [s, t(NOMES[s])]))}{seletor("faixa", "Idade da nota", FAIXAS.map((n, i) => [String(i), t(n)]))}{seletor("tipo", "Tipo de remessa", tipos.map(x => [x.id, x.nome]))}
@@ -68,7 +68,7 @@ export default function Tradicional({ problemas, vistas, hoje, regras, viva, fon
       <Cartao vao={4} titulo={t("Situação das notas")}><Pizza fatias={situacoes} formato={String} marcada={f.situacao} escolher={x => muda("situacao", x)} /></Cartao>
       <Cartao vao={4} titulo={t("Saldo por idade da nota")}><Pizza furo={60} centro={curto(soma(porFaixa)).replace("R$ ", "")} sub={t("reais")} fatias={faixas} formato={curto} marcada={f.faixa} escolher={x => muda("faixa", x)} /></Cartao>
       <Cartao vao={4} titulo={t("Saldo por fornecedor")}><Pizza fatias={saldos} formato={curto} marcada={f.fornecedor} escolher={x => muda("fornecedor", x)} /></Cartao>
-      <Cartao vao={8} titulo={t("Vencimento do prazo legal por mês")} sub={t("Notas que completam {0} dias em cada mês", regras.prazo)}><Colunas itens={colunas} rotulo={t("Vencimento do prazo legal por mês")} /><ul className="bi-chave"><li><i style={{ background: VERMELHO }} />{t("Já venceu")}</li><li><i style={{ background: AZUL }} />{t("Ainda vai vencer")}</li></ul></Cartao>
+      <Cartao vao={8} titulo={t("Vencimento do prazo legal por mês")} sub={t("Notas que completam {0} dias em cada mês, com o valor em reais embaixo", regras.prazo)}><Colunas itens={colunas} rotulo={t("Vencimento do prazo legal por mês")} /><ul className="bi-chave"><li><i style={{ background: VERMELHO }} />{t("Já venceu")}</li><li><i style={{ background: AZUL }} />{t("Ainda vai vencer")}</li></ul></Cartao>
       <Cartao vao={4} titulo={t("Tipo de remessa")}><Pizza furo={60} centro={String(porTipo.length)} sub={t(porTipo.length === 1 ? "nota" : "notas")} fatias={tipos} formato={String} marcada={f.tipo} escolher={x => muda("tipo", x)} /></Cartao>
       <Cartao vao={4} titulo={t("Notas em aberto por fornecedor")}><Barras itens={barras} cor={AZUL} marcada={f.fornecedor} escolher={x => muda("fornecedor", x)} /></Cartao>
       <Cartao vao={4} titulo={t("Se nenhuma nota voltar")} sub={t("Total de notas fora do prazo nas próximas 26 semanas")}><Area pontos={pontos} cor={VERMELHO} rotulo={t("Se nenhuma nota voltar")} /></Cartao>
