@@ -1,14 +1,14 @@
 "use client";
 import { t } from "@/lib/idioma";
 import { memo, useMemo, useRef } from "react";
-import { CORES, NOMES, nivelDe, reais, type Vista } from "@/lib/regras";
+import { NOMES, reais, type Vista } from "@/lib/regras";
 import { ScrollTrigger, gsap, useGSAP } from "./gsap";
 const FASES = [
-  { de: 0, ate: 79, nome: "Dentro do prazo", diz: "Ninguém é cobrado. A nota só é acompanhada.", fundo: "#ffffff", cor: "#063553" },
-  { de: 80, ate: 120, nome: "Primeira cobrança", diz: "O fornecedor recebe o pedido da nota de retorno.", fundo: "#f0f8fd", cor: "#0a7cc4" },
-  { de: 121, ate: 160, nome: "Cobrança formal", diz: "O tom sobe e pede uma data para a emissão.", fundo: "#fffaee", cor: "#e39c08" },
-  { de: 161, ate: 180, nome: "Urgente", diz: "Passa na frente da fila. O limite legal está perto.", fundo: "#fff5ef", cor: "#e8641b" },
-  { de: 181, ate: 999, nome: "Fora do prazo", diz: "Não cobra mais sozinho. Uma pessoa trata com o fiscal.", fundo: "#fdf2f4", cor: "#b3123a" },
+  { de: 0, ate: 79, nome: "Dentro do prazo", diz: "Ninguém é cobrado. A nota só é acompanhada.", fundo: "#ffffff", tinta: "#063553" },
+  { de: 80, ate: 120, nome: "Primeira cobrança", diz: "O fornecedor recebe o pedido da nota de retorno.", fundo: "#cde6f6", tinta: "#063553" },
+  { de: 121, ate: 160, nome: "Cobrança formal", diz: "O tom sobe e pede uma data para a emissão.", fundo: "#0868a2", tinta: "#ffffff" },
+  { de: 161, ate: 180, nome: "Urgente", diz: "Passa na frente da fila. O limite legal está perto.", fundo: "#063553", tinta: "#ffffff" },
+  { de: 181, ate: 999, nome: "Fora do prazo", diz: "Não cobra mais sozinho. Uma pessoa trata com o fiscal.", fundo: "#d63a2f", tinta: "#ffffff" },
 ];
 const FIM = 210;
 export default memo(Prazo);
@@ -24,7 +24,7 @@ function Prazo({ vistas, calmo, abrir }: { vistas: Vista[]; calmo: boolean; abri
     const gira = (bruto: number) => { const w = Math.min(1, Math.max(0, (bruto % 1 - .3) / .4)), v = Math.floor(bruto) + w * w * (3 - 2 * w); const u = v % 10, sobe = Math.max(0, u - 9), de = Math.floor(v / 10) % 10 + sobe, ce = Math.floor(v / 100) + (de > 9 ? de - 9 : 0); [ce, de, u].forEach((k, j) => { rolos[j].style.setProperty("--k", String(calmo ? Math.floor(k) : k)); }); rolos[0].classList.toggle("fora", v < 99.5); rolos[1].classList.toggle("fora", v < 9.5); };
     const mostra = (p: number) => { const dia = Math.round(p * FIM); if (calmo) gira(dia); else { gsap.getById("assenta")?.kill(); lido.v = p * FIM; gira(lido.v); assenta.restart(true); } if (dia === antes) return; antes = dia; q("[data-dia]").textContent = String(dia);
       for (const c of cols) { const ja = Number(c.dataset.d) <= dia; if (ja === c.classList.contains("passou")) continue; c.classList.toggle("passou", ja); if (!calmo) { const n = c.children.length, total = Math.min(220, n * 30); [...c.children].forEach((e, i) => { e.getAnimations().forEach(a => { if (!(a instanceof CSSTransition)) a.cancel(); }); if (ja) e.animate([{ transform: "scale(.62)" }, { transform: "translateY(-16px) scale(1.12)" }, { transform: "none" }], { duration: 550, delay: (i / n) * total, easing: "ease-out", fill: "backwards" }); else e.animate([{ transform: "none" }, { transform: "scale(.62)" }], { duration: 350, easing: "cubic-bezier(.2,.8,.3,1)" }); }); } }
-      const f = FASES.findIndex(x => dia >= x.de && dia <= x.ate); if (f !== fase) { fase = f; const x = FASES[f]; const pri = antes === 0 && !onda; onda?.progress(1); if (calmo || pri) { s.style.setProperty("--fundo", x.fundo); s.style.setProperty("--cor", x.cor); onda = gsap.to({}, { duration: 0 }); } else { ola.style.background = x.fundo; s.style.setProperty("--cor", x.cor); const o = { r: 0 }; onda = gsap.to(o, { r: Math.hypot(innerWidth / 2, innerHeight) + 20, duration: .8, ease: "expo.inOut", onUpdate: () => { ola.style.clipPath = `circle(${o.r}px at 50% 100%)`; }, onComplete: () => { s.style.setProperty("--fundo", x.fundo); ola.style.clipPath = "circle(0px at 50% 100%)"; } }); } q("[data-fase]").textContent = t(x.nome); q("[data-diz]").textContent = t(x.diz); q("[data-conta]").textContent = t(contas[f] === 1 ? "{0} nota neste trecho" : "{0} notas neste trecho", contas[f]);
+      const f = FASES.findIndex(x => dia >= x.de && dia <= x.ate); if (f !== fase) { fase = f; const x = FASES[f]; const pri = antes === 0 && !onda; onda?.progress(1); if (calmo || pri) { s.style.setProperty("--fundo", x.fundo); s.style.setProperty("--tinta", x.tinta); onda = gsap.to({}, { duration: 0 }); } else { ola.style.background = x.fundo; s.style.setProperty("--tinta", x.tinta); const o = { r: 0 }; onda = gsap.to(o, { r: Math.hypot(innerWidth / 2, innerHeight) + 20, duration: .8, ease: "expo.inOut", onUpdate: () => { ola.style.clipPath = `circle(${o.r}px at 50% 100%)`; }, onComplete: () => { s.style.setProperty("--fundo", x.fundo); ola.style.clipPath = "circle(0px at 50% 100%)"; } }); } q("[data-fase]").textContent = t(x.nome); q("[data-diz]").textContent = t(x.diz); q("[data-conta]").textContent = t(contas[f] === 1 ? "{0} nota neste trecho" : "{0} notas neste trecho", contas[f]);
         if (!calmo) gsap.fromTo(s.querySelectorAll("[data-fase],[data-diz]"), { yPercent: 70, rotate: 2.5, opacity: 0 }, { yPercent: 0, rotate: 0, opacity: 1, duration: .85, ease: "expo.out", stagger: .07, overwrite: true, transformOrigin: "0% 100%" }); } };
     // Começa um pouco antes da nota mais nova, para a tela nunca abrir vazia
     const p0 = Math.max(0, Math.min(80, ...colunas.map(c => c[0])) - 8) / FIM, para = () => solta(0); mostra(p0);
@@ -38,7 +38,7 @@ function Prazo({ vistas, calmo, abrir }: { vistas: Vista[]; calmo: boolean; abri
     <div className="agulha" aria-hidden="true" />
     <div className="janela" ref={janela} tabIndex={calmo ? 0 : -1}><div className="trilho" ref={trilho} style={{ ["--pico" as string]: pico }}>
       <div className="regua">{[0, 80, 121, 161, 180].map(d => <i key={d} style={{ ["--d" as string]: d }}>{d}</i>)}
-        {colunas.map(([d, l]) => <div className="pilha" key={d} data-d={d} style={{ ["--d" as string]: d, ["--cor" as string]: CORES[nivelDe(d)] }}>{l.map(v => <button key={v.numero} data-idade={v.idade} data-nota={t("Nota {0}", v.numero) + "\n" + v.fornecedor + "\n" + t("{0} dias", v.idade) + ", " + reais(v.saldo) + "\n" + t(NOMES[v.situacao])} onClick={() => abrir(v.numero)} aria-label={t("Nota {0}, {1}, {2} dias", v.numero, v.fornecedor, v.idade)} />)}</div>)}</div>
+        {colunas.map(([d, l]) => <div className="pilha" key={d} data-d={d} style={{ ["--d" as string]: d }}>{l.map(v => <button key={v.numero} data-idade={v.idade} data-nota={t("Nota {0}", v.numero) + "\n" + v.fornecedor + "\n" + t("{0} dias", v.idade) + ", " + reais(v.saldo) + "\n" + t(NOMES[v.situacao])} onClick={() => abrir(v.numero)} aria-label={t("Nota {0}, {1}, {2} dias", v.numero, v.fornecedor, v.idade)} />)}</div>)}</div>
     </div></div>
     <p className="dica">{t("Cada bloco é uma nota, na coluna dos dias que ela tem. Cheio, o contador já passou por ela. Passe o mouse para ver e clique para abrir.")}{Math.max(0, ...abertas.map(v => v.idade)) > FIM ? t(" A última coluna junta tudo acima de {0} dias.", FIM) : ""}</p>
   </section></div>;

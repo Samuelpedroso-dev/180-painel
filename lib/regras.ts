@@ -10,8 +10,9 @@ export type Regras = { prazo: number; inicio: number; repetir: number; maximo: n
 export type Vista = Nota & { idade: number; restam: number; limite: number; situacao: Situacao; nivel: Nivel; falta: string[]; ultimo: number | null };
 
 export const PADRAO: Regras = { prazo: 180, inicio: 80, repetir: 2, maximo: 5 };
-// Cada faixa de idade tem a sua cor, iguais no site inteiro
-export const CORES = ["#8fa6b7", "#0a7cc4", "#eeaa12", "#e8641b", "#b3123a"] as const;
+export const CORES = ["#c3d5e3", "#5eaee0", "#0868a2", "#063553", "#d63a2f"] as const;
+// Sobre o azul escuro a escala se inverte, e o mais velho é o mais claro
+export const CORES_ESCURO = ["#5a9dca", "#a5daf8", "#d9effb", "#ffffff", "#ff8273"] as const;
 export const NOMES: Record<Situacao, string> = { cobrar: "Para cobrar", aguardando: "Aguardando resposta", conferir: "Para conferir", prazo: "No prazo", vencida: "Passou do prazo", retornada: "Retornada" };
 
 const FERIADOS = ["01/01", "21/04", "01/05", "09/07", "07/09", "12/10", "02/11", "15/11", "20/11", "25/12", "2026-02-16", "2026-02-17", "2026-04-03", "2026-06-04", "2027-02-08", "2027-02-09", "2027-03-26", "2027-05-27"];
