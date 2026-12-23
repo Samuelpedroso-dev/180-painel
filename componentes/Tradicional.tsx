@@ -1,13 +1,13 @@
 "use client";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { t } from "@/lib/idioma"; import { gravar, lerJson } from "@/lib/preferencias";
-import { CORES, CORES_ESCURO, NOMES, data, proximo, reais, simular, type Problema, type Regras, type Situacao, type Vista } from "@/lib/regras"; import { curto, mesDe, rotuloMes, simbolica } from "@/lib/formato"; import { COR_SIT, FAIXAS, soma } from "@/lib/panorama"; import { FILTROS, type Filtro } from "./Painel";
+import { CORES, NOMES, data, proximo, reais, simular, type Problema, type Regras, type Situacao, type Vista } from "@/lib/regras"; import { curto, mesDe, rotuloMes, simbolica } from "@/lib/formato"; import { COR_SIT, FAIXAS, soma } from "@/lib/panorama"; import { FILTROS, type Filtro } from "./Painel";
 import { Area, Barras, Colunas, Pizza, Regua } from "./graficos";
-import { LOGO, Selo, Simbolo, Vivo } from "./Topo";
+import { LOGO, Selo, Vivo } from "./Topo";
 // O mesmo painel com cara de BI. Clicar numa fatia, legenda ou barra filtra todos os outros gráficos.
 const SITUACOES: [Situacao, string][] = [["cobrar", COR_SIT.cobrar], ["conferir", COR_SIT.conferir], ["aguardando", COR_SIT.aguardando], ["prazo", COR_SIT.prazo], ["vencida", COR_SIT.vencida]];
 // Azul é o sistema trabalhando, laranja espera uma pessoa e vermelho passou do limite
-const AZUL = "#0868a2", VERMELHO = "#d63a2f";
+const AZUL = "#0868a2", VERMELHO = "#b3123a";
 const tipoDe = (v: Vista) => (simbolica(v.operacao) ? "simbolica" : "industrializacao"), limpo = (x: string) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 type Dim = "situacao" | "faixa" | "fornecedor" | "tipo" | "foco"; type Filtros = Record<Dim, string>;
 const LIMPO: Filtros = { situacao: "", faixa: "", fornecedor: "", tipo: "", foco: "" }, PAGINA = 10;
@@ -50,12 +50,12 @@ export default function Tradicional({ aoMarca, mudou, problemas, vistas, hoje, r
   const seletor = (d: Dim, rotulo: string, ops: [string, string][]) => <label><span>{t(rotulo)}</span><select value={f[d]} onChange={e => { setPagina(0); setF({ ...f, [d]: e.target.value }); }}><option value="">{t("Todos")}</option>{ops.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>;
 
   return <div className={"bi" + (calmo ? " calmo" : "")}>
-    <div className="bi-capa"><Simbolo classe="marcadagua" />
+    <div className="bi-capa">
       <header className="bi-topo"><button className="bi-marca" onClick={aoMarca} aria-label={t("180, início")}><Selo logo={logo} /></button><h1 className={LOGO ? "oculto" : undefined}>180</h1><p>{viva ? <Vivo {...viva} /> : fonte ? t("Lendo {0}", t(fonte)) : t("Dados inventados para demonstração.")}</p>
         <button className="bi-botao" onClick={aoAbrir}>{pendente ? t("Continuar ao vivo") : t("Abrir planilha")}</button><button className="menu180" onClick={aoMenu} aria-haspopup="dialog" aria-expanded={aberto}>{t("Menu")}</button></header>
       <div className="bi-frente"><div className="bi-total"><b>{curto(soma(sel))}</b><p>{t(sel.length === 1 ? "em {0} nota que ainda não voltou" : "em {0} notas que ainda não voltaram", sel.length)}</p><div className="bi-volta"><i><u style={{ width: taxa + "%" }} /></i><span>{t("{0} de {1} já retornaram", voltaram, base.length)}</span></div></div>
-        <div className="bi-idades"><Regua dias={dias} cores={CORES_ESCURO} inicio={regras.inicio} prazo={regras.prazo} faixa={f.faixa} escolher={x => muda("faixa", x)} rotulo={t("Onde cada nota está nos 180 dias")} hoje={[t("Começa a cobrar") + "|" + t("Limite legal"), t("dias")]} />
-          <div className="bi-faixas" role="group" aria-label={t("Idade da nota")}>{faixas.map((x, n) => <button key={x.id} aria-pressed={f.faixa === x.id} onClick={() => muda("faixa", x.id)}><span><i style={{ background: CORES_ESCURO[n] }} />{x.nome}</span><b>{x.n}</b><small>{x.valor}</small></button>)}</div></div></div></div>
+        <div className="bi-idades"><Regua dias={dias} cores={CORES} inicio={regras.inicio} prazo={regras.prazo} faixa={f.faixa} escolher={x => muda("faixa", x)} rotulo={t("Onde cada nota está nos 180 dias")} hoje={[t("Começa a cobrar") + "|" + t("Limite legal"), t("dias")]} />
+          <div className="bi-faixas" role="group" aria-label={t("Idade da nota")}>{faixas.map((x, n) => <button key={x.id} aria-pressed={f.faixa === x.id} onClick={() => muda("faixa", x.id)}><span><i style={{ background: CORES[n] }} />{x.nome}</span><b>{x.n}</b><small>{x.valor}</small></button>)}</div></div></div></div>
     <main className="bi-corpo">
       <div className="bi-kpis" role="group" aria-label={t("O que fazer")}>{FOCOS.map(k => { const l = porFoco.filter(FILTROS[k].vale); return <button key={k} className={"k-" + k + (l.length ? "" : " zero")} aria-pressed={f.foco === k} onClick={() => muda("foco", k)}><span>{t(FILTROS[k].nome)}</span><b>{l.length}</b><small>{curto(soma(l))}</small></button>; })}</div>
       <div className="bi-filtros">{seletor("fornecedor", "Fornecedor", [...[...nomes].sort((a, b) => a.localeCompare(b)).map(n => [n, n] as [string, string])])}{seletor("situacao", "Situação", SITUACOES.map(([s]) => [s, t(NOMES[s])]))}{seletor("faixa", "Idade da nota", FAIXAS.map((n, i) => [String(i), t(n)]))}{seletor("tipo", "Tipo de remessa", tipos.map(x => [x.id, x.nome]))}

@@ -13,7 +13,7 @@ export const LOGO_BRANCO = LOGO && irmao("logo-branco.png"), MARCAS = LOGO && ir
 export const Simbolo = ({ classe }: { classe: string }) => LOGO ? <img className={classe} src={irmao("simbolo.png")} width={540} height={540} alt="" aria-hidden="true" /> : null;
 // O símbolo dá uma volta a cada leitura nova da planilha
 export const Vivo = ({ hora, sumiu }: { hora: string; sumiu: boolean }) => <span className={"vivo" + (sumiu ? " parou" : "")} role="status">{LOGO ? <Simbolo key={hora} classe="giro" /> : <i />}{sumiu ? t("Perdi o acesso à planilha. Tentando de novo.") : t("Ao vivo, atualizado às {0}", hora)}</span>;
-export default function Topo({ logo, aoMarca, calmo, aoTrocar, aoAbrir, aoMenu, aberto }: { logo: string; aoMarca: () => void; calmo: boolean; aoTrocar: () => void; aoAbrir: () => void; aoMenu: () => void; aberto: boolean }) {
+export default function Topo({ logo, aoMarca, aoAbrir, aoMenu, aberto }: { logo: string; aoMarca: () => void; aoAbrir: () => void; aoMenu: () => void; aberto: boolean }) {
   const barra = useRef<HTMLDivElement>(null), [atual, setAtual] = useState("hoje"), [menu, setMenu] = useState(false);
   useEffect(() => {
     let q = 0; const f = () => { q = 0; const alt = document.documentElement.scrollHeight - innerHeight; barra.current?.style.setProperty("--p", String(alt > 0 ? scrollY / alt : 0));
@@ -23,8 +23,7 @@ export default function Topo({ logo, aoMarca, calmo, aoTrocar, aoAbrir, aoMenu, 
   const vai = (id: string) => (e: React.MouseEvent) => { e.preventDefault(); setMenu(false); irPara(id); };
   return <header className={"topo" + (menu ? " aberto" : "")}><nav aria-label={t("Principal")}>
     <a className="marca" href="#hoje" onClick={e => { if (!LOGO) return vai("hoje")(e); e.preventDefault(); aoMarca(); }} aria-label={t("180, início")}><Selo logo={logo} />{!LOGO && <b>180</b>}</a>
-    <div className="elos" id="menu">{SECOES.map(([id, n]) => <a key={id} href={"#" + id} onClick={vai(id)} aria-current={atual === id ? "true" : undefined}>{t(n)}</a>)}
-      <button onClick={aoTrocar} aria-pressed={!calmo}>{t(calmo ? "Ligar animações" : "Reduzir animações")}</button></div>
+    <div className="elos" id="menu">{SECOES.map(([id, n]) => <a key={id} href={"#" + id} onClick={vai(id)} aria-current={atual === id ? "true" : undefined}>{t(n)}</a>)}</div>
     <span className="vaga" />
     <button className="abre" onClick={aoAbrir}>{t("Abrir planilha")}</button>
     <button className="menu180" onClick={aoMenu} aria-haspopup="dialog" aria-expanded={aberto}>{t("Menu")}</button>

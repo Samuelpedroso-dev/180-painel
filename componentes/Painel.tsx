@@ -9,7 +9,7 @@ import { LINKS, abrirFora, type Links } from "@/lib/links";
 import { COMANDO, EMPRESA, eu, sair as fecharConta, type Conta } from "@/lib/empresa"; import Carga from "./Carga"; import Entrada from "./Entrada";
 import { NUVEM, PrecisaEntrar, conectar, entrarMicrosoft, esquecer } from "@/lib/nuvem";
 import { gsap, ScrollTrigger, useGSAP } from "./gsap";
-import { cortinar, ligarRolagem, saltar } from "./rolagem"; import Rastro from "./Rastro"; import Topo, { LOGO, LOGO_BRANCO, Simbolo } from "./Topo"; import Abertura from "./Abertura"; import Prazo from "./Prazo"; import Panorama from "./Panorama"; import Fila from "./Fila"; import type { Aba, Linha } from "./Menu"; import { fixarIdioma, type Idioma } from "@/lib/idioma"; import Fornecedores from "./Fornecedores"; import Notas from "./Notas"; import Rodape from "./Rodape";
+import { cortinar, ligarRolagem, saltar } from "./rolagem"; import Rastro from "./Rastro"; import Topo, { LOGO, Simbolo } from "./Topo"; import Abertura from "./Abertura"; import Prazo from "./Prazo"; import Panorama from "./Panorama"; import Fila from "./Fila"; import type { Aba, Linha } from "./Menu"; import { fixarIdioma, type Idioma } from "@/lib/idioma"; import Fornecedores from "./Fornecedores"; import Notas from "./Notas"; import Rodape from "./Rodape";
 // O que não aparece na abertura chega depois, em arquivos separados
 const Menu = dynamic(() => import("./Menu"), { ssr: false }), Ficha = dynamic(() => import("./Ficha"), { ssr: false }), Tradicional = dynamic(() => import("./Tradicional"), { ssr: false });
 export type Modo = "cinema" | "tradicional";
@@ -41,7 +41,7 @@ export default function Painel() {
   useEffect(() => {
     const h = diaDe(new Date()); // A escolha feita no menu vale mais que a do sistema
     const m = ler("movimento"), c = m ? m === "nao" : matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setCalmo(c); if ((ler("modo") ?? (EMPRESA || process.env.NEXT_PUBLIC_INTERNO === "1" ? "tradicional" : "")) === "tradicional") setModo("tradicional"); if (ler("idioma") === "en") setIdioma("en"); setRegistro(lerJson<Linha[]>("registro", []));
+    setCalmo(c); if (ler("tela") === "tradicional") setModo("tradicional"); if (ler("idioma") === "en") setIdioma("en"); setRegistro(lerJson<Linha[]>("registro", []));
     // A versão interna traz um dados.json ao lado da página. A pública não tem esse arquivo e abre com o exemplo.
     if (EMPRESA) return;
     if (process.env.NEXT_PUBLIC_INTERNO !== "1") { const n = exemplo(h); inicial.current = { notas: n, regras: PADRAO, fonte: null }; setNotas(n); setHoje(h); return; }
@@ -106,7 +106,7 @@ export default function Painel() {
   const voltar = () => { const i = inicial.current; if (i) { setNotas(i.notas); setRegras(i.regras); setFonte(i.fonte); setViva(null); guardar(null); setFornecedor(""); setFiltro("todas"); scrollTo(0, 0); } };
   const trocaMovimento = () => { const c = !calmo; setCalmo(c); gravar("movimento", c ? "nao" : "sim"); };
   const mostrar = useCallback((f: Filtro, quem = "") => { setFiltro(f); setFornecedor(quem); requestAnimationFrame(() => irPara("notas")); }, []), aplicar = useCallback(() => setMenu("automacao"), []);
-  const trocaModo = (m: Modo) => { setModo(m); scrollTo(0, 0); gravar("modo", m); };
+  const trocaModo = (m: Modo) => { setModo(m); scrollTo(0, 0); gravar("tela", m); };
   // Busca o menu e a ficha com o navegador parado, para abrirem na hora
   useEffect(() => { if (hoje === null) return; const r = setTimeout(() => { import("./Menu"); import("./Ficha"); }, 2500); return () => clearTimeout(r); }, [hoje]);
   const logo = LOGO || interno?.marca.logo || "";
@@ -120,8 +120,8 @@ export default function Painel() {
     {carga && <Carga key={vez} volta={vez > 0} logo={LOGO} calmo={calmo} pronto={hoje !== null} fim={() => setCarga(false)} />}
     <div className="cortina" ref={cortina} aria-hidden="true">{[0, 1, 2, 3, 4, 5].map(i => <i key={i} />)}<span><b>0</b></span></div>
     <input ref={arquivo} type="file" accept=".xlsx" hidden onChange={e => { receber(e.target.files?.[0]); e.target.value = ""; }} />
-    {bi ? <div inert={menu !== null} key={idioma}>{hoje !== null && <Tradicional aoMarca={aoMarca} mudou={mudou} logo={LOGO_BRANCO || logo} problemas={revisao.problemas} vistas={vistas} hoje={hoje} regras={regras} viva={viva} fonte={fonte} pendente={espera?.name ?? ""} calmo={calmo} abrir={setAberta} aoAbrir={espera ? abrirPlanilha : links2 && abrirBase || abrirPlanilha} aoMenu={() => setMenu("")} aberto={menu !== null} />}</div>
-    : <div inert={menu !== null} key={idioma}><Topo logo={logo} aoMarca={aoMarca} calmo={calmo} aoTrocar={trocaMovimento} aoAbrir={links2 && abrirBase || abrirPlanilha} aoMenu={() => setMenu("")} aberto={menu !== null} />
+    {bi ? <div inert={menu !== null} key={idioma}>{hoje !== null && <Tradicional aoMarca={aoMarca} mudou={mudou} logo={logo} problemas={revisao.problemas} vistas={vistas} hoje={hoje} regras={regras} viva={viva} fonte={fonte} pendente={espera?.name ?? ""} calmo={calmo} abrir={setAberta} aoAbrir={espera ? abrirPlanilha : links2 && abrirBase || abrirPlanilha} aoMenu={() => setMenu("")} aberto={menu !== null} />}</div>
+    : <div inert={menu !== null} key={idioma}><Topo logo={logo} aoMarca={aoMarca} aoAbrir={links2 && abrirBase || abrirPlanilha} aoMenu={() => setMenu("")} aberto={menu !== null} />
     {hoje !== null && <main>
       <Abertura viva={viva} pendente={espera?.name ?? ""} vistas={vistas} calmo={calmo} fonte={fonte} mostrar={mostrar} aoAbrir={abrirPlanilha} />
       <Prazo vistas={vistas} calmo={calmo} abrir={setAberta} />
@@ -130,7 +130,7 @@ export default function Painel() {
       <Fornecedores vistas={vistas} calmo={calmo} mostrar={mostrar} />
       <Notas vistas={vistas} filtro={filtro} setFiltro={setFiltro} fornecedor={fornecedor} setFornecedor={setFornecedor} abrir={setAberta} travado={!!nota || menu !== null} calmo={calmo} />
     </main>}
-    <Rodape aoBase={abrirBase} viva={!!viva} fonte={fonte} regras={regras} aoAbrir={abrirPlanilha} voltar={voltar} /></div>}
+    <Rodape calmo={calmo} aoBase={abrirBase} viva={!!viva} fonte={fonte} regras={regras} aoAbrir={abrirPlanilha} voltar={voltar} /></div>}
     {!calmo && !bi && <Rastro />}
     {menu !== null && hoje !== null && <Menu conta={conta} aoSair={sairDaConta} comando={EMPRESA && tudo && viva ? COMANDO : null} links={links2} aoBase={links2 ? abrirBase : null} vistas={vistas} regras={regras} hoje={hoje} calmo={calmo} interno={interno} marca={interno?.marca ?? MARCA} fechar={() => { setMenu(null); setCobrar(""); }} comeco={menu} marcar={cobrar} proposta={proposta} propor={setProposta} ligado={ligado} aplicou={aplicou} modo={modo} trocarModo={trocaModo} idioma={idioma} trocarIdioma={trocaIdioma} trocarMovimento={trocaMovimento} aoAbrir={abrirPlanilha} voltar={voltar} registro={registro} registrar={registra} />}
     {nota && hoje !== null && <Ficha nota={nota} hoje={hoje} regras={regras} calmo={calmo} fechar={() => { setAberta(null); }} cobrar={!tudo ? undefined : () => { setCobrar(nota.numero); setMenu("envios"); }} />}
