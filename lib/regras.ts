@@ -4,9 +4,9 @@ export type Situacao = "cobrar" | "aguardando" | "conferir" | "prazo" | "vencida
 export type Nivel = 0 | 1 | 2 | 3 | 4;
 export type Nota = {
   numero: string; fornecedor: string; emissao: number; saldo: number; operacao: string;
-  retornada: boolean; ativa: boolean; conferir: string; temEmail: boolean; referencia: string; total: number | null; envios: number[]; resposta?: string; origem?: string; donoOrigem?: string;
+  retornada: boolean; ativa: boolean; conferir: string; temEmail: boolean; referencia: string; total: number | null; envios: number[]; resposta?: string; origem?: string; donoOrigem?: string; semPdf?: boolean;
 };
-export type Regras = { prazo: number; inicio: number; repetir: number; maximo: number };
+export type Regras = { prazo: number; inicio: number; repetir: number; maximo: number; abre?: number; fecha?: number };
 export type Vista = Nota & { idade: number; restam: number; limite: number; situacao: Situacao; nivel: Nivel; falta: string[]; ultimo: number | null };
 
 export const PADRAO: Regras = { prazo: 180, inicio: 80, repetir: 2, maximo: 5 };
@@ -27,14 +27,14 @@ export function ver(n: Nota, hoje: number, r: Regras): Vista {
   const idade = hoje - n.emissao, ultimo = n.envios.length ? Math.max(...n.envios) : null;
   const situacao: Situacao = n.retornada ? "retornada" : n.conferir ? "conferir" : idade > r.prazo ? "vencida" : idade < r.inicio ? "prazo"
     : ultimo !== null && uteisEntre(ultimo, hoje) < r.repetir ? "aguardando" : "cobrar";
-  const falta = [n.referencia ? "" : "referência", n.total === null ? "valor total" : "", n.temEmail ? "" : "email"].filter(Boolean);
+  const falta = [n.referencia ? "" : "referência", n.total === null ? "valor total" : "", n.temEmail ? "" : "email", n.semPdf ? "PDF" : ""].filter(Boolean);
   return { ...n, idade, restam: r.prazo - idade, limite: n.emissao + r.prazo, situacao, nivel: nivelDe(idade), falta, ultimo };
 }
 
 // Ordem da fila: acima de 160 dias, depois quem nunca foi cobrado, depois o último contato mais antigo, depois a idade
 export type Item = { nota: Nota; ultimo: number | null };
 export function fila(itens: Item[], dia: number, r: Regras): Item[] {
-  const apta = ({ nota, ultimo }: Item) => { const i = dia - nota.emissao; return !nota.retornada && !nota.conferir && nota.ativa && nota.temEmail && i >= r.inicio && i <= r.prazo && (ultimo === null || uteisEntre(ultimo, dia) >= r.repetir); };
+  const apta = ({ nota, ultimo }: Item) => { const i = dia - nota.emissao; return !nota.retornada && !nota.conferir && nota.ativa && nota.temEmail && !nota.semPdf && i >= r.inicio && i <= r.prazo && (ultimo === null || uteisEntre(ultimo, dia) >= r.repetir); };
   const chave = ({ nota, ultimo }: Item) => { const i = dia - nota.emissao; return [i > 160 ? 0 : 1, ultimo === null ? 0 : 1, ultimo ?? 0, -i]; };
   return itens.filter(apta).sort((a, b) => { const x = chave(a), y = chave(b); for (let j = 0; j < 4; j++) if (x[j] !== y[j]) return x[j] - y[j]; return 0; });
 }
@@ -71,6 +71,7 @@ export function proximo(v: Vista, r: Regras): Passo {
   if (v.situacao === "conferir") return { ordem: 1, quem: "pessoa", curto: v.conferir.startsWith("Retorno") ? "Conferir o retorno" : v.conferir.startsWith("Fornecedor") ? "Ler a resposta" : "Conferir a nota" };
   if (v.situacao === "prazo") return { ordem: 6, quem: "ninguem", curto: "Entra na fila em {0}", valor: data(v.emissao + r.inicio, false) };
   if (!v.temEmail) return { ordem: 2, quem: "pessoa", curto: "Cadastrar o email" };
+  if (v.semPdf && v.situacao === "cobrar") return { ordem: 2, quem: "pessoa", curto: "Colocar o PDF na pasta" };
   if (!v.ativa) return { ordem: 3, quem: "pessoa", curto: "Envio desligado nesta nota" };
   return v.situacao === "aguardando" ? { ordem: 5, quem: "sistema", curto: "Esperar a resposta" } : { ordem: 4, quem: "sistema", curto: "Cobrar, já está na fila" };
 }
@@ -81,5 +82,5 @@ export type Problema = { nome: string; notas: string[] };
 export function revisar(notas: Nota[], hoje: number): { notas: Nota[]; problemas: Problema[] } {
   const vistas = new Set<string>(), repetidas = new Set<string>(), unicas = notas.filter(n => { if (vistas.has(n.numero)) { repetidas.add(n.numero); return false; } vistas.add(n.numero); return true; });
   const abertas = unicas.filter(n => !n.retornada), quais = (f: (n: Nota) => boolean) => abertas.filter(f).map(n => n.numero);
-  return { notas: unicas, problemas: [{ nome: "Número repetido", notas: [...repetidas] }, { nome: "Emissão no futuro", notas: quais(n => n.emissao > hoje) }, { nome: "Sem fornecedor", notas: quais(n => !n.fornecedor) }, { nome: "Saldo zerado ou negativo", notas: quais(n => n.saldo <= 0) }, { nome: "Sem email", notas: quais(n => !n.temEmail) }, { nome: "Sem referência", notas: quais(n => !n.referencia) }, { nome: "Sem valor total", notas: quais(n => n.total === null) }].filter(p => p.notas.length) };
+  return { notas: unicas, problemas: [{ nome: "Número repetido", notas: [...repetidas] }, { nome: "Emissão no futuro", notas: quais(n => n.emissao > hoje) }, { nome: "Sem fornecedor", notas: quais(n => !n.fornecedor) }, { nome: "Saldo zerado ou negativo", notas: quais(n => n.saldo <= 0) }, { nome: "Sem email", notas: quais(n => !n.temEmail) }, { nome: "Sem PDF na pasta, a cobrança não sai", notas: quais(n => !!n.semPdf) }, { nome: "Sem referência", notas: quais(n => !n.referencia) }, { nome: "Sem valor total", notas: quais(n => n.total === null) }].filter(p => p.notas.length) };
 }

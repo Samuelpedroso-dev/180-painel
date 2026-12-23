@@ -1,43 +1,18 @@
-// Versão da empresa. A pessoa entra com a conta Microsoft dela e o navegador lê a planilha direto do OneDrive.
-// O site não tem servidor nem banco. Quem não tem permissão na planilha não vê nada.
-import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
-const TENANT = process.env.NEXT_PUBLIC_TENANT ?? "", CLIENTE = process.env.NEXT_PUBLIC_CLIENTE ?? "", PLANILHA = process.env.NEXT_PUBLIC_PLANILHA ?? "";
-export const EMPRESA = process.env.NEXT_PUBLIC_EMPRESA === "1", DOMINIO = process.env.NEXT_PUBLIC_DOMINIO ?? "", temConta = !!(TENANT && CLIENTE && PLANILHA);
-const ORIGEM = PLANILHA ? new URL(PLANILHA).origin : "", ESCOPO = { scopes: [ORIGEM + "/AllSites.Read"] };
-let app: IPublicClientApplication | null = null, conta: AccountInfo | null = null;
-const marca = (k: string, v?: string) => { try { if (v !== undefined) sessionStorage.setItem("180." + k, v); return sessionStorage.getItem("180." + k); } catch { return "1"; } };
-const nunca = () => new Promise<never>(() => {}); // a página está saindo para o login
-
-async function abrir() {
-  if (app) return app; const { PublicClientApplication } = await import("@azure/msal-browser");
-  const a = new PublicClientApplication({ auth: { clientId: CLIENTE, authority: "https://login.microsoftonline.com/" + TENANT, redirectUri: location.origin + "/" }, cache: { cacheLocation: "localStorage" } });
-  await a.initialize(); return (app = a);
+// Versão da empresa. O acesso tem níveis, e as notas nunca passam pelo site: a planilha é lida no próprio navegador.
+export const EMPRESA = process.env.NEXT_PUBLIC_EMPRESA === "1", DOMINIO = process.env.NEXT_PUBLIC_DOMINIO ?? "";
+export type Nivel = "admin" | "equipe" | "leitura"; export type Conta = { email: string; nivel: Nivel }; export type Pessoa = Conta & { estado: string };
+export const NIVEIS: [Nivel, string, string][] = [["admin", "Administrador", "cobra, muda as regras e cuida dos acessos"], ["equipe", "Equipe", "vê o painel, a planilha e os fluxos"], ["leitura", "Leitura", "só vê o painel"]];
+async function pedir<T>(acao: string, corpo: unknown = {}): Promise<T> {
+  let r: Response; try { r = await fetch("/api/acesso?acao=" + acao, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo), cache: "no-store" }); } catch { throw new Error("Sem conexão. Tente de novo"); }
+  const d = await r.json().catch(() => ({ erro: "O acesso falhou agora. Tente de novo" })) as T & { erro?: string }; if (!r.ok) throw Object.assign(new Error(d.erro), { status: r.status }); return d;
 }
-// Devolve o email de quem já está com a conta aberta no navegador, sem pedir nada. Vazio quando precisa clicar em entrar.
-export async function reconhecer(): Promise<string> {
-  if (!temConta) return ""; const a = await abrir(); let recusou = false;
-  const r = await a.handleRedirectPromise().catch(e => { recusou = true; console.warn("login", (e as { errorCode?: string }).errorCode); return null; });
-  conta = r?.account ?? a.getAllAccounts().find(c => c.tenantId === TENANT) ?? null;
-  if (!conta && !recusou && !marca("tentou")) { marca("tentou", "1"); await a.loginRedirect({ ...ESCOPO, prompt: "none", domainHint: DOMINIO }); return nunca(); }
-  if (conta && !conta.username.toLowerCase().endsWith("@" + DOMINIO)) { await a.clearCache({ account: conta }); conta = null; throw new Error("Use a sua conta @" + DOMINIO); }
-  return conta?.username ?? "";
-}
-export async function entrar() { const a = await abrir(); await a.loginRedirect({ ...ESCOPO, prompt: "select_account", domainHint: DOMINIO }); return nunca(); }
-// Sai só do painel. A conta Microsoft continua aberta no navegador.
-export async function sair() { marca("tentou", "1"); if (app && conta) await app.clearCache({ account: conta }); location.reload(); }
-
-async function pedir(caminho: string) {
-  const a = await abrir(), { InteractionRequiredAuthError } = await import("@azure/msal-browser");
-  const k = await a.acquireTokenSilent({ ...ESCOPO, account: conta! }).catch(async e => { if (e instanceof InteractionRequiredAuthError) { await a.acquireTokenRedirect({ ...ESCOPO, account: conta! }); return nunca(); } throw e; });
-  const u = new URL(PLANILHA), rel = decodeURIComponent(u.pathname), site = rel.split("/").slice(0, 3).join("/");
-  const r = await fetch(`${u.origin}${encodeURI(site)}/_api/web/GetFileByServerRelativePath(decodedurl='${encodeURIComponent(rel.replace(/'/g, "''"))}')${caminho}`, { headers: { Authorization: "Bearer " + k.accessToken, Accept: "application/json;odata=nometadata" }, cache: "no-store" });
-  if ([401, 403, 404].includes(r.status)) throw new Error("A sua conta não tem acesso à planilha. Peça para o dono compartilhar com você"); if (!r.ok) throw new Error("O OneDrive não respondeu. Tente de novo"); return r;
-}
-export const versao = async () => ((await (await pedir("?$select=TimeLastModified")).json()) as { TimeLastModified: string }).TimeLastModified;
-export const baixar = async () => new File([await (await pedir("/$value")).blob()], decodeURIComponent(PLANILHA.split("/").pop()!));
-// Confere de minuto em minuto se a planilha mudou, só com a aba à vista
-export function vigiarNuvem(inicio: string, mudou: (f: File) => Promise<void>, sumiu: (s: boolean) => void) {
-  let visto = inicio, vivo = true, ocupado = false;
-  const olha = async () => { if (!vivo || ocupado || document.hidden) return; ocupado = true; try { const v = await versao(); if (vivo && v !== visto) { await mudou(await baixar()); visto = v; } if (vivo) sumiu(false); } catch { if (vivo) sumiu(true); } ocupado = false; };
-  const r = setInterval(olha, 60000); document.addEventListener("visibilitychange", olha); return () => { vivo = false; clearInterval(r); document.removeEventListener("visibilitychange", olha); };
-}
+// null quando não há sessão. Falha de rede vira erro, para não derrubar quem está dentro
+export const eu = async (): Promise<Conta | null> => { try { return await pedir<Conta>("eu"); } catch (e) { if ((e as { status?: number }).status === 401) return null; throw e; } };
+export const entrar = (email: string, senha: string) => pedir<Conta>("entrar", { email, senha }), criarSenha = (email: string, convite: string, senha: string) => pedir<Conta>("criarSenha", { email, convite, senha });
+export const sair = () => pedir("sair"), trocarSenha = (atual: string, senha: string) => pedir<Conta>("trocarSenha", { atual, senha });
+export const pessoas = async () => (await pedir<{ pessoas: Pessoa[] }>("pessoas")).pessoas, convidar = (email: string, nivel?: Nivel) => pedir<Conta & { codigo: string }>("convidar", { email, nivel });
+export const mudarNivel = (email: string, nivel: Nivel) => pedir<Conta>("nivel", { email, nivel }), remover = (email: string) => pedir("remover", { email });
+// Sem servidor de envio, o comando sai pelo Outlook de quem clicou, já escrito
+export type Comando = { para: string; prefixo: string; minutos: number; envia: string };
+export const COMANDO: Comando | null = process.env.NEXT_PUBLIC_COMANDO ? JSON.parse(process.env.NEXT_PUBLIC_COMANDO) : null;
+export const noOutlook = (c: Comando, comando: string) => "https://outlook.office.com/mail/deeplink/compose?" + new URLSearchParams({ to: c.para, subject: c.prefixo + comando, body: "Comando do painel 180." }).toString().replace(/\+/g, "%20");

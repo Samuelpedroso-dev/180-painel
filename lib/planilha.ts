@@ -42,18 +42,20 @@ export async function lerPlanilha(arquivo: File): Promise<{ notas: Nota[]; regra
   const amb = (await aba("Regras")).find(l => l[0]?.trim() === "Ambiente")?.[1]?.trim() || "Teste";
   for (const l of (await aba("Envios")).slice(1)) if (l[7] === "Enviado" && (l[8] || "Teste") === amb && l[6] !== "Aviso" && l[6] !== "Prova" && Number(l[1])) envios.set(l[2], [...(envios.get(l[2]) ?? []), dia(l[1])]);
   const extra = new Map((await aba("Complementos")).slice(1).map(l => [l[0], l] as const));
+  // A aba Pendencias lista o que impede a cobrança. O painel mostra a falta do PDF
+  const semPdf = new Set((await aba("Pendencias")).slice(1).filter(l => /PDF/.test(l[2] ?? "")).map(l => l[0]));
   const notas: Nota[] = [];
   for (const l of rem.slice(1)) {
     const g = (i: number) => (i < 0 ? "" : (l[i] ?? "").trim()); if (!g(c.n) || !Number(g(c.e))) continue;
     const dec = g(c.d), pend = g(c.p).toUpperCase(), x = extra.get(g(c.n)), falta = dec === "Ainda falta";
     const conferir = falta || dec === "Retornou" ? "" : pend.startsWith("SAIU") ? "Saiu da entrada" : !pend.startsWith("PENDENTE") ? "" : g(c.k) ? "Retorno encontrado, " + g(c.k) : / em XML$/.test(g(c.r)) ? "Fornecedor respondeu, " + g(c.r) : "";
     notas.push({ numero: g(c.n), fornecedor: g(c.f), emissao: dia(g(c.e)), saldo: Number(g(c.s)) || 0, operacao: g(c.o), retornada: dec === "Retornou" || (!falta && !pend.startsWith("PENDENTE") && !pend.startsWith("SAIU")), ativa: c.a < 0 || g(c.a) === "Sim",
-      conferir, temEmail: (g(c.m1) + g(c.m2)).includes("@"), referencia: x?.[1] ?? "", total: x?.[2] && Number(x[2]) ? Number(x[2]) : null, envios: envios.get(g(c.n)) ?? [], resposta: falta ? "" : g(c.r), origem: x?.[4] ?? "", donoOrigem: x?.[5] ?? "" });
+      conferir, temEmail: (g(c.m1) + g(c.m2)).includes("@"), referencia: x?.[1] ?? "", total: x?.[2] && Number(x[2]) ? Number(x[2]) : null, envios: envios.get(g(c.n)) ?? [], resposta: falta ? "" : g(c.r), origem: x?.[4] ?? "", donoOrigem: x?.[5] ?? "", semPdf: semPdf.has(g(c.n)) });
   }
   const rg = await aba("Regras"), acha = (t: string) => rg.find(l => (l[0] ?? "").startsWith(t))?.[1];
   // As regras têm nome na planilha. Sem o nome, vale o texto da aba Regras.
   const nomeado = async (nome: string) => { const m = /^'?([^'!]+)'?!\$?([A-Z]+)\$?(\d+)$/.exec(tags(livro, "definedName").find(x => x.getAttribute("name") === nome)?.textContent ?? ""); return m ? (await aba(m[1]))[Number(m[3]) - 1]?.[coluna(m[2])] : undefined; };
   const val = async (nome: string, t: string, pad: number) => { const v = Number(await nomeado(nome) || acha(t)); return v > 0 ? v : pad; };
   const modo = await nomeado("Modo");
-  return { notas, ligado: modo === "Automático" ? true : modo === "Manual" ? false : null, regras: { prazo: await val("PrazoLegal", "Prazo legal", PADRAO.prazo), inicio: await val("PrimeiroContato", "Cobrar quando", PADRAO.inicio), repetir: await val("Repetir", "Repetir a cobrança", PADRAO.repetir), maximo: await val("MaximoDia", "Máximo", PADRAO.maximo) } };
+  return { notas, ligado: modo === "Automático" ? true : modo === "Manual" ? false : null, regras: { prazo: await val("PrazoLegal", "Prazo legal", PADRAO.prazo), inicio: await val("PrimeiroContato", "Cobrar quando", PADRAO.inicio), repetir: await val("Repetir", "Repetir a cobrança", PADRAO.repetir), maximo: await val("MaximoDia", "Máximo", PADRAO.maximo), abre: await val("HoraInicio", "Enviar no automático", 9), fecha: await val("HoraFim", "Parar o automático", 18) } };
 }

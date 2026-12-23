@@ -21,4 +21,5 @@ const passo = (x: Nota) => proximo(ver(x, hoje, PADRAO), PADRAO);
 assert.deepEqual([n("1", 200), n("1", 100, { conferir: "Retorno encontrado, NF 1" }), n("1", 100, { temEmail: false }), n("1", 100), n("1", 100, { envios: [hoje - 1] }), n("1", 10)].map(x => passo(x).quem), ["pessoa", "pessoa", "pessoa", "sistema", "sistema", "ninguem"]);
 const rev = revisar([n("1", 90), n("1", 90), n("2", -3), n("3", 90, { retornada: true, referencia: "" })], hoje);
 assert.deepEqual([rev.notas.length, rev.problemas.map(p => p.nome + p.notas.join())], [3, ["Número repetido1", "Emissão no futuro2"]]);
+assert.equal(passo(n("1", 100, { semPdf: true })).curto, "Colocar o PDF na pasta"); assert.equal(fila([{ nota: n("1", 100, { semPdf: true }), ultimo: null }], hoje, PADRAO).length, 0);
 console.log("regras conferidas");
