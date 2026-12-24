@@ -3,8 +3,8 @@ import { useRef, useState, type FormEvent } from "react";
 import { t } from "@/lib/idioma"; import { DEMO, DOMINIO, criarSenha, entrar, type Conta } from "@/lib/empresa"; import { LINKS } from "@/lib/links";
 import { gsap, useGSAP } from "./gsap"; import { LOGO, MARCAS, SIMBOLO, Selo } from "./Topo"; import Mistura from "./Mistura";
 // Porta de entrada da empresa, com o formulário de um lado e a marca do outro
-type P = { conta: Conta | null; erro: string; pendente: string; lendo: boolean; calmo: boolean; entrou: (c: Conta) => void; abrir: () => void; sair: () => void };
-export default function Entrada({ conta, erro, pendente, lendo, calmo, entrou, abrir, sair }: P) {
+type P = { conta: Conta | null; erro: string; nuvem: boolean; pendente: string; lendo: boolean; calmo: boolean; entrou: (c: Conta) => void; abrir: () => void; sair: () => void };
+export default function Entrada({ conta, erro, nuvem, pendente, lendo, calmo, entrou, abrir, sair }: P) {
   const raiz = useRef<HTMLDivElement>(null), [primeiro, setPrimeiro] = useState(false), [ver, setVer] = useState(false), [falha, setFalha] = useState(""), [indo, setIndo] = useState(false), etapa = conta ? "planilha" : primeiro ? "primeiro" : "entrar";
   useGSAP(() => { if (!calmo) gsap.from(".ent-caixa>*", { y: 22, opacity: 0, duration: .7, ease: "expo.out", stagger: .06, clearProps: "transform,opacity" }); }, { scope: raiz, dependencies: [etapa, calmo], revertOnUpdate: true });
   const mandar = async (e: FormEvent<HTMLFormElement>) => {
@@ -15,7 +15,12 @@ export default function Entrada({ conta, erro, pendente, lendo, calmo, entrou, a
   const aviso = falha || erro, tipo = ver ? "text" : "password";
   return <div className="entrada" ref={raiz}>
     <main className="ent-porta">{LOGO && <Selo logo={LOGO} />}<div className="ent-caixa" key={etapa}>
-      {conta ? <><h1>{t(pendente ? "Continuar" : "Conectar a planilha")}</h1>
+      {conta ? nuvem ? <><h1>{t(lendo ? "Abrindo a planilha" : "Conectar a planilha")}</h1>
+        <p>{t(lendo ? "Buscando a Central de Retornos no OneDrive da empresa." : "O painel lê a Central de Retornos direto do OneDrive da empresa.")}</p>
+        {aviso && <p className="ent-erro" role="alert">{t(aviso)}</p>}
+        {!lendo && <button className="ent-forte" onClick={abrir}>{t("Continuar com a Microsoft")}</button>}
+        <p className="ent-nota">{t("Você entrou como {0}.", conta.email)} <button className="ent-troca" onClick={sair}>{t("Sair")}</button></p></>
+      : <><h1>{t(pendente ? "Continuar" : "Conectar a planilha")}</h1>
         <p>{pendente ? t("O navegador pede a sua confirmação para ler {0} de novo.", pendente) : t("Escolha a Central de Retornos na pasta do OneDrive deste computador. É só na primeira vez, depois o painel acompanha sozinho.")}</p>
         {aviso && <p className="ent-erro" role="alert">{t(aviso)}</p>}
         <button className="ent-forte" disabled={lendo} onClick={abrir}>{t(lendo ? "Lendo a planilha" : pendente ? "Abrir o painel" : "Escolher a planilha")}</button>

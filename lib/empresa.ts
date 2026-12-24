@@ -17,7 +17,6 @@ export const criarSenha = (email: string, convite: string, senha: string) => ped
 export const sair = async () => { if (DEMO) porDemo(null); else await pedir("sair"); }, trocarSenha = (atual: string, senha: string) => pedir<Conta>("trocarSenha", { atual, senha });
 export const pessoas = async () => (await pedir<{ pessoas: Pessoa[] }>("pessoas")).pessoas, convidar = (email: string, nivel?: Nivel) => pedir<Conta & { codigo: string }>("convidar", { email, nivel });
 export const mudarNivel = (email: string, nivel: Nivel) => pedir<Conta>("nivel", { email, nivel }), remover = (email: string) => pedir("remover", { email });
-// O pedido sai por dentro do site. O servidor repassa ao fluxo, que envia pela caixa da empresa
 export type Comando = { para: string; prefixo: string; minutos: number; envia: string };
 export const COMANDO: Comando | null = process.env.NEXT_PUBLIC_COMANDO ? JSON.parse(process.env.NEXT_PUBLIC_COMANDO) : null;
 export async function mandarComando(comando: string): Promise<void> {
