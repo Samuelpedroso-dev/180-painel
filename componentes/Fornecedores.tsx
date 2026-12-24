@@ -19,6 +19,6 @@ function Fornecedores({ vistas, calmo, mostrar }: { vistas: Vista[]; calmo: bool
       <span className="quem">{f.nome}</span><span className="barra" style={{ width: (porSaldo ? f.saldo / picoSaldo : f.l.length / pico) * 100 + "%" }}>{f.l.map(v => <i key={v.numero} data-idade={v.idade} data-nota={t("Nota {0}", v.numero) + "\n" + reais(v.saldo) + "\n" + t("{0} dias", v.idade)} style={{ flex: porSaldo ? Math.max(0, v.saldo) + " 1 0" : undefined, background: CORES_ESCURO[v.nivel] }} />)}</span>
       <span className="qt">{porSaldo ? Math.round((f.saldo / tudo) * 100) + "%" : f.l.length}</span><span className="info"><span>{reais(f.saldo)}{porSaldo && ", " + f.l.length + " " + t(f.l.length === 1 ? "nota" : "notas")}</span><span>{t("mais antiga há {0} dias", f.velha)}</span></span></button>)}</div>
     {ord.length > 12 && <button className="mais" onClick={() => setTodos(!todos)}>{todos ? t("Mostrar só os 12 primeiros") : t("Mostrar todos os {0}", ord.length)}</button>}
-    <p className="legenda">{["até 79 dias", "80 a 120", "121 a 160", "161 a 180", "acima de 180"].map((x, k) => [CORES_ESCURO[k], x]).map(([c, x]) => <span key={x}><i style={{ background: c }} />{t(x)}</span>)}</p>
+    <p className="legenda">{["até 80 dias", "81 a 120", "121 a 160", "161 a 180", "acima de 180"].map((x, k) => [CORES_ESCURO[k], x]).map(([c, x]) => <span key={x}><i style={{ background: c }} />{t(x)}</span>)}</p>
   </div></section>;
 }

@@ -1,6 +1,6 @@
 "use client";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { t } from "@/lib/idioma"; import { data, reais, type Vista } from "@/lib/regras"; import { curto, mesDe, nomeMes, pct } from "@/lib/formato";
+import { t } from "@/lib/idioma"; import { data, reais, type Vista } from "@/lib/regras"; import { curto, mesDe, nomeMes, pct, partes } from "@/lib/formato";
 import { CENAS, agrupar, montar, soma, type Alvo, type Caixa, type Cena, type Rotulo } from "@/lib/panorama";
 import { ScrollTrigger, SplitText, gsap, useGSAP } from "./gsap"; import { saltar } from "./rolagem";
 // Cada nota é um bloco. A rolagem troca a pergunta e os mesmos blocos se rearranjam para responder.
@@ -62,10 +62,11 @@ function Panorama({ vistas, hoje, prazo, calmo, abrir }: { vistas: Vista[]; hoje
   const maior = <T extends { l: Vista[] }>(l: T[], f: (x: Vista[]) => number) => l.reduce((a, b) => (f(b.l) > f(a.l) ? b : a), l[0]), { abertas, total } = d, n = abertas.length, voltou = vistas.length - n;
   const sit = maior(d.situacoes, l => l.length), ida = maior(d.idades, soma), seis = d.fornecedores.slice(0, 5), [ind, sim] = d.tipos, porMes = new Map<number, Vista[]>(); for (const v of abertas) porMes.set(mesDe(v.limite), [...(porMes.get(mesDe(v.limite)) ?? []), v]);
   const pico = [...porMes].reduce<[number, Vista[]] | null>((a, b) => (!a || b[1].length > a[1].length ? b : a), null);
+  const dentro = (x: string) => /\((.*)\)/.exec(x)?.[1] ?? "";
   const TEXTOS: [string, string][] = !n ? CENAS.map(() => [t("Tudo voltou"), t("Nenhuma nota em aberto.")]) : [
-    [t("{0} já voltou", pct(voltou, vistas.length)), t("De {0} notas enviadas, {1} retornaram. As outras {2} somam {3} em aberto.", vistas.length, voltou, n, reais(total))],
-    [pct(sit.l.length, n) + " " + sit.nome.toLowerCase(), t("É a maior parte das {0} notas em aberto, com {1}.", n, reais(soma(sit.l)))],
-    [t("Onde está o dinheiro"), t("{0} do saldo está na faixa {1}. São {2} em {3} notas.", pct(soma(ida.l), total), ida.nome, reais(soma(ida.l)), ida.l.length)],
+    [t("{0} já voltou", partes([voltou, n])[0]), t("De {0} notas enviadas, {1} retornaram. As outras {2} somam {3} em aberto.", vistas.length, voltou, n, reais(total))],
+    [dentro(sit.valor) + " " + sit.nome.toLowerCase(), t("É a maior parte das {0} notas em aberto, com {1}.", n, reais(soma(sit.l)))],
+    [t("Onde está o dinheiro"), t("{0} do saldo está na faixa {1}. São {2} em {3} notas.", dentro(ida.valor), ida.nome, reais(soma(ida.l)), ida.l.length)],
     [t("{0} do saldo em {1} mãos", pct(seis.reduce((s, g) => s + soma(g.l), 0), total), seis.length), t("{0} é quem mais concentra, com {1}. A cor de cada nota é a idade dela.", seis[0].nome, reais(soma(seis[0].l)))],
     [t("Duas rotas"), t("{0} notas foram para industrialização, com {1}. As simbólicas são {2}, com {3}.", ind.l.length, reais(soma(ind.l)), sim.l.length, reais(soma(sim.l)))],
     [t("O pico é {0}", nomeMes((pico?.[0] ?? 0) % 12)), t("{0} notas completam {1} dias nesse mês e somam {2}.", pico?.[1].length ?? 0, prazo, reais(soma(pico?.[1] ?? [])))],

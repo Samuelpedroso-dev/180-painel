@@ -2,6 +2,11 @@
 import type { Nota } from "./regras";
 export type Marca = { empresa: string; assinatura: string; altLogo: string; marcas: string; responder: string; logo: string; rodape: string; capas?: string[]; icone?: string; anexo?: string };
 export const MARCA: Marca = { empresa: "EMPRESA", assinatura: "Empresa Exemplo", altLogo: "Logo da empresa", marcas: "Marcas do grupo", responder: "fiscal@exemplo.com", logo: "", rodape: "" };
+// Qual modelo a nota recebe. A mesma conta do script, cor pela idade ou pelo silêncio, e texto próprio para a simbólica
+export function modeloDe(n: Nota, hoje: number): { cor: string; nome: string } {
+  const idade = hoje - n.emissao, silencio = n.envios.length ? hoje - Math.min(...n.envios) : 0, k = Math.max(idade > 160 ? 2 : idade > 120 ? 1 : 0, silencio > 45 ? 2 : silencio >= 30 ? 1 : 0);
+  return { cor: ["#4a9be0", "#ffc72c", "#f0443e"][k], nome: ["Modelo azul", "Modelo amarelo", "Modelo vermelho"][k] + (/SIMB/i.test(n.operacao) ? ", remessa simbólica" : ", industrialização") + (silencio >= 15 ? ", com aviso de já cobrada" : "") };
+}
 export function montarEmail(n: Nota, hoje: number, CFG: Marca): { assunto: string; corpo: string } {
 const nota = n.numero; const emissao = n.emissao + 25569; const idade = hoje - n.emissao; const silencio = n.envios.length ? hoje - Math.min(...n.envios) : 0;
 const nivel = Math.max(idade > 160 ? 2 : idade > 120 ? 1 : 0, silencio > 45 ? 2 : silencio >= 30 ? 1 : 0);

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { t } from "@/lib/idioma"; import { gravar, lerJson } from "@/lib/preferencias";
 import { CORES, CORES_ESCURO, NOMES, data, proximo, reais, simular, type Problema, type Regras, type Situacao, type Vista } from "@/lib/regras"; import { curto, mesDe, rotuloMes, simbolica } from "@/lib/formato"; import { COR_SIT, FAIXAS, soma } from "@/lib/panorama"; import { FILTROS, type Filtro } from "./Painel";
 import { Area, Barras, Colunas, Pizza, Regua } from "./graficos";
-import { LOGO, Selo, Simbolo, Vivo } from "./Topo";
+import { LOGO, Selo, Simbolo, Vivo, type Leitura } from "./Topo";
 // O mesmo painel com cara de BI. Clicar numa fatia, legenda ou barra filtra todos os outros gráficos.
 const SITUACOES: [Situacao, string][] = [["cobrar", COR_SIT.cobrar], ["conferir", COR_SIT.conferir], ["aguardando", COR_SIT.aguardando], ["prazo", COR_SIT.prazo], ["vencida", COR_SIT.vencida]];
 // Azul é o sistema trabalhando, laranja espera uma pessoa e vermelho passou do limite
@@ -18,7 +18,7 @@ const conta = (n: number) => n + " " + t(n === 1 ? "nota" : "notas");
 const Cartao = ({ titulo, sub, vao, children }: { titulo: string; sub?: string; vao: number; children: ReactNode }) => <section className="bi-cartao" style={{ ["--vao" as string]: vao }}><h2>{titulo}</h2>{sub && <p>{sub}</p>}{children}</section>;
 
 const Fazer = ({ v, r }: { v: Vista; r: Regras }) => { const p = proximo(v, r); return <span className={"bi-fazer " + p.quem}>{t(p.curto, p.valor ?? "")}</span>; };
-export default function Tradicional({ aoMarca, mudou, problemas, vistas, hoje, regras, viva, fonte, pendente, calmo, abrir, aoAbrir, aoMenu, aberto, logo }: { aoMarca: () => void; mudou: Set<string>; logo: string; problemas: Problema[]; vistas: Vista[]; hoje: number; regras: Regras; viva: { hora: string; sumiu: boolean } | null; fonte: string | null; pendente: string; calmo: boolean; abrir: (n: string) => void; aoAbrir: () => void; aoMenu: () => void; aberto: boolean }) {
+export default function Tradicional({ aoMarca, mudou, problemas, vistas, hoje, regras, viva, fonte, pendente, calmo, abrir, aoAbrir, aoMenu, aberto, logo }: { aoMarca: () => void; mudou: Set<string>; logo: string; problemas: Problema[]; vistas: Vista[]; hoje: number; regras: Regras; viva: Leitura | null; fonte: string | null; pendente: string; calmo: boolean; abrir: (n: string) => void; aoAbrir: () => void; aoMenu: () => void; aberto: boolean }) {
   const [f, setF] = useState<Filtros>(LIMPO), [salva] = useState(() => lerJson<{ campo: Campo; desce: boolean }>("lista", { campo: "passo", desce: false })), [campo, setCampo] = useState<Campo>(COLS.some(c => c[0] === salva.campo) ? salva.campo : "passo"), [desce, setDesce] = useState(salva.desce === true), [pagina, setPagina] = useState(0), [busca, setBusca] = useState(""), [copiou, setCopiou] = useState("");
   useEffect(() => gravar("lista", JSON.stringify({ campo, desce })), [campo, desce]);
   const muda = (d: Dim, x: string) => { setPagina(0); setF(a => ({ ...a, [d]: a[d] === x ? "" : x })); };

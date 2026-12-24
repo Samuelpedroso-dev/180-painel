@@ -27,7 +27,7 @@ function Notas({ vistas, filtro, setFiltro, fornecedor, setFornecedor, abrir, tr
       <tbody>{lista.slice(0, quantas).map(v => <tr key={v.numero} data-idade={v.idade} onClick={() => abrir(v.numero)}>
         <td className="c-numero"><button onClick={e => { e.stopPropagation(); abrir(v.numero); }}>{v.numero}</button></td><td className="c-fornecedor">{v.fornecedor}</td>
         <td className="c-idade"><i style={{ width: Math.min(100, (v.idade / 180) * 100) + "%", background: CORES[v.nivel] }} /><b>{v.idade}</b></td><td className="c-restam">{data(v.limite)}</td><td className="c-saldo">{reais(v.saldo)}</td><td className="c-envios">{v.envios.length || t("nenhuma")}</td>
-        <td className="c-sit">{t(NOMES[v.situacao])}{v.falta.length > 0 && v.idade >= 80 && <small>{t("falta {0}", v.falta.map(x => t(x)).join(t(" e ")))}</small>}</td></tr>)}</tbody></table>
+        <td className="c-sit">{t(NOMES[v.situacao])}{v.falta.length > 0 && v.idade > 80 && <small>{t("falta {0}", v.falta.map(x => t(x)).join(t(" e ")))}</small>}</td></tr>)}</tbody></table>
       : <div className="vazio"><p>{t("Nenhuma nota com esses filtros.")}</p><button onClick={() => { setBusca(""); setFiltro("todas"); setFornecedor(""); }}>{t("Limpar filtros")}</button></div>}
     {lista.length > quantas && <button className="mais" onClick={() => setQuantas(quantas + 50)}>{t("Mostrar mais {0}", Math.min(50, lista.length - quantas))}</button>}
   </div></section>;

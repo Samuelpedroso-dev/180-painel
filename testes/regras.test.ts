@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";
-import { proximo, revisar, ver, simular, fila, util, diaDe, uteisEntre, PADRAO, type Nota } from "../lib/regras.ts";
+import { lerRetorno, proximo, revisar, ver, simular, fila, util, diaDe, uteisEntre, PADRAO, type Nota } from "../lib/regras.ts";
+import { partes } from "../lib/formato.ts";
 import { exemplo } from "../lib/exemplo.ts";
 const hoje = diaDe(new Date(2026, 11, 22));
 const n = (numero: string, idade: number, mais: Partial<Nota> = {}): Nota => ({ numero, fornecedor: "F", emissao: hoje - idade, saldo: 1, operacao: "", retornada: false, ativa: true, conferir: "", temEmail: true, referencia: "R", total: 1, envios: [], ...mais });
 const s = (x: Nota) => ver(x, hoje, PADRAO).situacao;
-assert.deepEqual([79, 80, 180, 181].map(i => s(n("1", i))), ["prazo", "cobrar", "cobrar", "vencida"]);
+assert.deepEqual([80, 81, 180, 181].map(i => s(n("1", i))), ["prazo", "cobrar", "cobrar", "vencida"]);
 assert.equal(s(n("1", 100, { envios: [hoje - 1] })), "aguardando");
 assert.equal(s(n("1", 200, { retornada: true })), "retornada");
-assert.deepEqual([79, 120, 121, 160, 161, 180, 181].map(i => ver(n("1", i), hoje, PADRAO).nivel), [0, 1, 2, 2, 3, 3, 4]);
+assert.deepEqual([80, 120, 121, 160, 161, 180, 181].map(i => ver(n("1", i), hoje, PADRAO).nivel), [0, 1, 2, 2, 3, 3, 4]);
 assert.equal(util(diaDe(new Date(2026, 11, 25))), false); assert.equal(util(diaDe(new Date(2026, 11, 26))), false);
 assert.equal(uteisEntre(hoje, diaDe(new Date(2026, 11, 28))), 3);
 const ordem = fila([n("a", 150, { envios: [hoje - 9] }), n("b", 90), n("c", 170, { envios: [hoje - 5] }), n("d", 100)].map(nota => ({ nota, ultimo: nota.envios[0] ?? null })), hoje, PADRAO).map(i => i.nota.numero);
@@ -22,4 +23,9 @@ assert.deepEqual([n("1", 200), n("1", 100, { conferir: "Retorno encontrado, NF 1
 const rev = revisar([n("1", 90), n("1", 90), n("2", -3), n("3", 90, { retornada: true, referencia: "" })], hoje);
 assert.deepEqual([rev.notas.length, rev.problemas.map(p => p.nome + p.notas.join())], [3, ["Número repetido1", "Emissão no futuro2"]]);
 assert.equal(passo(n("1", 100, { semPdf: true })).curto, "Colocar o PDF na pasta"); assert.equal(fila([{ nota: n("1", 100, { semPdf: true }), ultimo: null }], hoje, PADRAO).length, 0);
+const lr = (p: string, d = "", k = "", r = "") => lerRetorno(d, p, k, r);
+assert.equal(lr("NOTA RECUSADA EM 01/09").retornada, false); assert.ok(lr("NOTA RECUSADA EM 01/09").conferir); assert.ok(lr("").conferir);
+assert.deepEqual([lr("RETORNADA NA NF 1").retornada, lr("PENDENTE DE RETORNO"), lr("PENDENTE", "Retornou").retornada, lr("NOTA RECUSADA", "Ainda falta").conferir], [true, { retornada: false, conferir: "" }, true, ""]);
+for (const g of [[36, 124], [18, 1, 35, 70], [1, 1, 1], [5]]) assert.equal(Math.round(partes(g).reduce((a, x) => a + Number(x.replace("%", "").replace(",", ".")), 0) * 10), 1000);
+assert.deepEqual(partes([36, 124]), ["22,5%", "77,5%"]);
 console.log("regras conferidas");

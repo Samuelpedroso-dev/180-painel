@@ -75,3 +75,6 @@ tr.mudou td{animation:mudou 9s both}@keyframes mudou{0%,70%{background:#cde6f6}}
 
 /* a tela fecha e abre em duas metades, cada uma com meia marca */
 .cortina{position:fixed;inset:0;z-index:90;pointer-events:none;overflow:hidden}.metade{position:absolute;left:0;right:0;height:50%;overflow:hidden;background:var(--capa) 0 0/100vw 100vh no-repeat}.metade.cima{top:0}.metade.baixo{top:50%;background-position:0 -50vh}.metade>*{position:absolute;left:0;right:0;margin:auto;opacity:0;translate:0 -50%}.metade.cima>*{top:100%}.metade.baixo>*{top:0}.metade img{width:min(620px,72vw);height:auto}.metade b{text-align:center;font:750 clamp(130px,24vw,360px)/1 var(--h);letter-spacing:-.04em;color:#fff}
+
+.chave-fila{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:20px;font-size:15px;font-weight:600;list-style:none}.chave-fila li{display:flex;align-items:center;gap:8px}.chave-fila i{width:14px;height:14px;border-radius:3px}.chave-fila .furo{background:radial-gradient(circle,#fff 2.5px,#063553 3px)}.aviso-pdf b{color:#063553}
+.modelo{display:flex;align-items:center;gap:9px;font-weight:600}.modelo i{width:13px;height:13px;border-radius:50%}

@@ -2,17 +2,17 @@
 import { t } from "@/lib/idioma";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { reais, type Vista } from "@/lib/regras";
-import { Simbolo, Vivo } from "./Topo"; import { gsap, SplitText, useGSAP } from "./gsap"; import Reticula from "./Reticula"; import Numero from "./Numero"; import { FILTROS, type Filtro } from "./Painel";
+import { Simbolo, Vivo, type Leitura } from "./Topo"; import { gsap, SplitText, useGSAP } from "./gsap"; import Reticula from "./Reticula"; import Numero from "./Numero"; import { FILTROS, type Filtro } from "./Painel";
 const LEITURAS: { f: Filtro; um: string[]; varios: string[]; rotulo: string; cor: string }[] = [
-  { f: "cobrar", um: ["nota", "para", "cobrar"], varios: ["notas", "para", "cobrar"], rotulo: "Prontas para cobrança", cor: "#ffffff" },
+  { f: "cobrar", um: ["nota", "para", "cobrar"], varios: ["notas", "para", "cobrar"], rotulo: "Para cobrar", cor: "#ffffff" },
   { f: "logo", um: ["vence", "em até", "30 dias"], varios: ["vencem", "em até", "30 dias"], rotulo: "Perto do limite legal", cor: "#ff9a8c" },
-  { f: "nunca", um: ["nunca", "foi", "cobrada"], varios: ["nunca", "foram", "cobradas"], rotulo: "Sem nenhum contato", cor: "#9bd6f8" },
+  { f: "nunca", um: ["nunca", "foi", "cobrada"], varios: ["nunca", "foram", "cobradas"], rotulo: "Nunca cobradas", cor: "#9bd6f8" },
   { f: "conferir", um: ["parada", "para", "conferir"], varios: ["paradas", "para", "conferir"], rotulo: "Dependem de uma pessoa", cor: "#ffc27a" },
 ];
-export default function Abertura({ vistas, calmo, fonte, mostrar, aoAbrir, viva, pendente }: { viva: { hora: string; sumiu: boolean } | null; pendente: string; vistas: Vista[]; calmo: boolean; fonte: string | null; mostrar: (f: Filtro) => void; aoAbrir: () => void }) {
+export default function Abertura({ vistas, calmo, fonte, mostrar, aoAbrir, viva, pendente }: { viva: Leitura | null; pendente: string; vistas: Vista[]; calmo: boolean; fonte: string | null; mostrar: (f: Filtro) => void; aoAbrir: () => void }) {
   const [i, setI] = useState(0), raiz = useRef<HTMLElement>(null), titulo = useRef<HTMLHeadingElement>(null), espera = useRef(0);
   const contas = useMemo(() => LEITURAS.map(l => vistas.filter(FILTROS[l.f].vale)), [vistas]);
-  const l = LEITURAS[i], qtd = contas[i].length, linhas = (qtd === 1 ? l.um : l.varios).map(x => t(x)), saldo = contas[i].reduce((s, v) => s + v.saldo, 0);
+  const l = LEITURAS[i], qtd = contas[i].length, linhas = (qtd === 1 ? l.um : l.varios).map(x => t(x)), presas = contas[i].filter(v => v.semPdf).length, saldo = contas[i].reduce((s, v) => s + v.saldo, 0);
   const escolhe = (k: number) => { clearTimeout(espera.current); espera.current = window.setTimeout(() => setI(k), 90); };
   useEffect(() => () => clearTimeout(espera.current), []);
   const primeira = useRef(true);
@@ -24,7 +24,7 @@ export default function Abertura({ vistas, calmo, fonte, mostrar, aoAbrir, viva,
     <Simbolo classe="marcadagua" />
     <div className="palco"><Reticula valor={qtd} cor={l.cor} calmo={calmo} />
       <div className="tituloh"><h1 ref={titulo} key={i + "." + linhas[0]} aria-label={qtd + " " + linhas.join(" ")}>{linhas.map((x, k) => <span className="linha" key={k}>{x}</span>)}</h1></div></div>
-    <div className="resumo"><p aria-live="polite"><b><Numero valor={saldo} calmo={calmo} formato={reais} /></b> {t("em aberto nestas notas")}</p>
+    <div className="resumo"><p aria-live="polite"><b><Numero valor={saldo} calmo={calmo} formato={reais} /></b> {t("em aberto nestas notas")}{l.f !== "conferir" && presas > 0 && <>. {t(presas === 1 ? "{0} espera o PDF na pasta" : "{0} esperam o PDF na pasta", presas)}</>}</p>
       <p className="fonte">{viva ? <Vivo {...viva} /> : pendente ? <button onClick={aoAbrir}>{t("Continuar ao vivo com {0}", pendente)}</button> : fonte ? t("Lendo {0}", t(fonte)) : <>{t("Dados inventados para demonstração.")} <button onClick={aoAbrir}>{t("Abra a sua planilha")}</button> {t("para ver os números reais. Ela é lida neste navegador e não é enviada a lugar nenhum.")}</>}</p></div>
     <div className="leituras">{LEITURAS.map((x, k) => <button key={x.f} className="leitura" aria-current={k === i ? "true" : undefined} onPointerEnter={e => { if (e.pointerType === "mouse") escolhe(k); }} onFocus={() => escolhe(k)} onClick={() => { if (matchMedia("(hover: none)").matches && k !== i) setI(k); else mostrar(x.f); }}>
       <b style={{ ["--c" as string]: x.cor }}><Numero valor={contas[k].length} calmo={calmo} /></b><span>{t(x.rotulo)}</span></button>)}</div>

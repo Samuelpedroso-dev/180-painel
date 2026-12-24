@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { partes } from "@/lib/formato";
 // Gráficos em SVG puro, sem biblioteca, para o painel tradicional
 export type Fatia = { id: string; nome: string; valor: number; cor: string; dica?: string };
 type Dica = { x: number; y: number; texto: ReactNode } | null;
@@ -29,14 +30,14 @@ const arco = (de: number, ate: number, r: number, furo: number) => {
 // Pizza ou rosca, com a legenda ao lado levando valor e porcentagem
 export function Pizza({ fatias, furo = 0, centro, sub, formato, marcada, escolher }: { fatias: Fatia[]; furo?: number; centro?: string; sub?: string; formato: (v: number) => string; marcada: string; escolher?: (id: string) => void }) {
   const total = fatias.reduce((s, f) => s + f.valor, 0), { dica, em, solta } = useDica(), [sobre, setSobre] = useState("");
-  const pct = (v: number) => (total ? Math.round((v / total) * 100) : 0) + "%"; let a = 0;
+  const porc = partes(fatias.map(f => f.valor)); let a = 0;
   const apagada = (id: string) => (marcada && marcada !== id) || (sobre && sobre !== id);
   return <div className="bi-pizza"><svg viewBox="0 0 200 200" aria-hidden="true" onPointerLeave={() => { solta(); setSobre(""); }}>
       {!total && <circle cx="100" cy="100" r={furo ? (96 + furo) / 2 : 96} fill={furo ? "none" : "#eceff3"} stroke="#eceff3" strokeWidth={furo ? 96 - furo : 0} />}
-      <g className="bi-gira">{fatias.filter(f => f.valor > 0).map(f => { const de = a; a += (f.valor / total) * Math.PI * 2; return <path key={f.id} d={arco(de, a, 96, furo)} fill={f.cor} className={apagada(f.id) ? "apagada" : ""} onPointerMove={e => { setSobre(f.id); em(<><b>{f.nome}</b><span>{formato(f.valor)}, {pct(f.valor)}</span>{f.dica && <span>{f.dica}</span>}</>)(e); }} onClick={() => escolher?.(f.id)} style={{ cursor: escolher ? "pointer" : "default" }} />; })}</g>
+      <g className="bi-gira">{fatias.map((f, k) => { if (!(f.valor > 0)) return null; const de = a; a += (f.valor / total) * Math.PI * 2; return <path key={f.id} d={arco(de, a, 96, furo)} fill={f.cor} className={apagada(f.id) ? "apagada" : ""} onPointerMove={e => { setSobre(f.id); em(<><b>{f.nome}</b><span>{formato(f.valor)}, {porc[k]}</span>{f.dica && <span>{f.dica}</span>}</>)(e); }} onClick={() => escolher?.(f.id)} style={{ cursor: escolher ? "pointer" : "default" }} />; })}</g>
       {centro && <><text x="100" y={sub ? 101 : 110} className="bi-centro">{centro}</text>{sub && <text x="100" y="121" className="bi-sub">{sub}</text>}</>}
     </svg>
-    <ul className="bi-legenda">{fatias.map(f => { const miolo = <><i style={{ background: f.cor }} /><span>{f.nome}</span><b>{formato(f.valor)}</b><em>{pct(f.valor)}</em></>; return <li key={f.id} className={apagada(f.id) ? "apagada" : ""} onPointerEnter={() => setSobre(f.id)} onPointerLeave={() => setSobre("")}>{escolher ? <button aria-pressed={marcada === f.id} onClick={() => escolher(f.id)}>{miolo}</button> : <div>{miolo}</div>}</li>; })}</ul>
+    <ul className="bi-legenda">{fatias.map((f, k) => { const miolo = <><i style={{ background: f.cor }} /><span>{f.nome}</span><b>{formato(f.valor)}</b><em>{porc[k]}</em></>; return <li key={f.id} className={apagada(f.id) ? "apagada" : ""} onPointerEnter={() => setSobre(f.id)} onPointerLeave={() => setSobre("")}>{escolher ? <button aria-pressed={marcada === f.id} onClick={() => escolher(f.id)}>{miolo}</button> : <div>{miolo}</div>}</li>; })}</ul>
     <Balao dica={dica} /></div>;
 }
 

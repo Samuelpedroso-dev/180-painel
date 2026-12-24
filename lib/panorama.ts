@@ -1,5 +1,5 @@
 import { CORES, NOMES, type Situacao, type Vista } from "./regras.ts";
-import { curto, mesDe, pct, rotuloMes, simbolica } from "./formato.ts";
+import { curto, mesDe, partes, rotuloMes, simbolica } from "./formato.ts";
 import { t } from "./idioma.ts";
 // Calcula onde cada nota fica em cada cena do panorama. Sem desenho aqui, só posições.
 export type Caixa = { x: number; y: number; w: number; h: number };
@@ -9,7 +9,7 @@ export type Cena = { alvos: Map<string, Alvo>; rotulos: Rotulo[]; meses?: { de: 
 type Grupo = { nome: string; valor: string; l: Vista[]; cor: (v: Vista) => string; oco?: (v: Vista) => boolean };
 export const CENAS = ["Retorno", "Situação", "Idade", "Fornecedores", "Remessa", "Meses", "Previsão"] as const;
 export const COR_SIT: Record<Situacao, string> = { cobrar: "#0868a2", conferir: "#f2a03d", aguardando: "#5eaee0", prazo: "#c3d5e3", vencida: "#d63a2f", retornada: "#ffffff" };
-export const FAIXAS = ["até 79 dias", "80 a 120", "121 a 160", "161 a 180", "acima de 180"];
+export const FAIXAS = ["até 80 dias", "81 a 120", "121 a 160", "161 a 180", "acima de 180"];
 export const soma = (l: Vista[]) => l.reduce((s, v) => s + v.saldo, 0);
 // O número leva o nome junto, para não ser lido como porcentagem
 const quantas = (n: number, p: string) => `${n} ${t(n === 1 ? "nota" : "notas")} (${p})`;
@@ -43,7 +43,7 @@ function mosaico<T>(itens: { d: T; v: number }[], c: Caixa): { d: T; c: Caixa }[
 }
 function areas(gs: Grupo[], c: Caixa): Cena {
   const alvos = new Map<string, Alvo>(), rotulos: Rotulo[] = [];
-  for (const { d: g, c: b } of mosaico(gs.map(d => ({ d, v: soma(d.l) })), c)) { rotulos.push({ x: b.x, y: b.y, w: b.w - 10, nome: g.nome, valor: b.w < 130 ? g.valor.split(", ").pop()! : g.valor, pilha: true });
+  for (const { d: g, c: b } of mosaico(gs.map(d => ({ d, v: soma(d.l) })), c)) { rotulos.push({ x: b.x, y: b.y, w: b.w - 10, nome: g.nome, valor: b.w < 130 ? g.valor.match(/\((.*)\)/)?.[1] ?? g.valor : g.valor, pilha: true });
     for (const { d: v, c: k } of mosaico(g.l.map(d => ({ d, v: d.saldo })), { x: b.x, y: b.y + TIT + 16, w: Math.max(4, b.w - 14), h: Math.max(4, b.h - TIT - 28) })) { const f = Math.min(2, k.w * .2, k.h * .2); alvos.set(v.numero, { x: k.x, y: k.y, w: k.w - f, h: k.h - f, cor: g.cor(v), a: 1 }); } }
   return { alvos, rotulos };
 }
@@ -60,13 +60,15 @@ function meses(l: Vista[], c: Caixa, cor: (v: Vista) => string): Cena {
 
 export type Dados = { todas: Vista[]; abertas: Vista[]; total: number; idades: Grupo[]; situacoes: Grupo[]; fornecedores: Grupo[]; tipos: Grupo[] };
 export function agrupar(todas: Vista[]): Dados {
-  const abertas = todas.filter(v => v.situacao !== "retornada").sort((a, b) => b.idade - a.idade), total = soma(abertas), n = abertas.length;
-  const conta = (nome: string, l: Vista[], cor: (v: Vista) => string): Grupo => ({ nome, valor: quantas(l.length, pct(l.length, n)), l, cor }), valor = (nome: string, l: Vista[]): Grupo => ({ nome, valor: `${curto(soma(l))} (${pct(soma(l), total)})`, l, cor: porNivel });
+  const abertas = todas.filter(v => v.situacao !== "retornada").sort((a, b) => b.idade - a.idade), total = soma(abertas);
+  const conta = (nome: string, l: Vista[], cor: (v: Vista) => string): Grupo => ({ nome, valor: "", l, cor }), valor = (nome: string, l: Vista[]): Grupo => ({ nome, valor: "", l, cor: porNivel });
   const f = new Map<string, Vista[]>(); for (const v of abertas) f.set(v.fornecedor, [...(f.get(v.fornecedor) ?? []), v]); const ord = [...f].sort((a, b) => soma(b[1]) - soma(a[1])), resto = ord.slice(5);
-  return { todas, abertas, total, situacoes: (["cobrar", "aguardando", "conferir", "vencida", "prazo"] as Situacao[]).map(s => conta(t(NOMES[s]), abertas.filter(v => v.situacao === s), v => COR_SIT[v.situacao])), idades: FAIXAS.map((x, i) => valor(t(x), abertas.filter(v => v.nivel === i))),
-    fornecedores: [...ord.slice(0, 5).map(([x, l]) => valor(x, l)), ...(resto.length ? [valor(t("Outros {0}", resto.length), resto.flatMap(x => x[1]))] : [])], tipos: [conta(t("Industrialização"), abertas.filter(v => !simbolica(v.operacao)), porNivel), conta(t("Simbólica"), abertas.filter(v => simbolica(v.operacao)), porNivel)] };
+  // A porcentagem sai do grupo inteiro de uma vez, para a soma fechar em 100%
+  const porNota = (g: Grupo[]) => { const p = partes(g.map(x => x.l.length)); return g.map((x, i) => ({ ...x, valor: quantas(x.l.length, p[i]) })); }, porSaldo = (g: Grupo[]) => { const p = partes(g.map(x => soma(x.l))); return g.map((x, i) => ({ ...x, valor: `${curto(soma(x.l))} (${p[i]})` })); };
+  return { todas, abertas, total, situacoes: porNota((["cobrar", "aguardando", "conferir", "vencida", "prazo"] as Situacao[]).map(s => conta(t(NOMES[s]), abertas.filter(v => v.situacao === s), v => COR_SIT[v.situacao]))), idades: porSaldo(FAIXAS.map((x, i) => valor(t(x), abertas.filter(v => v.nivel === i)))),
+    fornecedores: porSaldo([...ord.slice(0, 5).map(([x, l]) => valor(x, l)), ...(resto.length ? [valor(t("Outros {0}", resto.length), resto.flatMap(x => x[1]))] : [])]), tipos: porNota([conta(t("Industrialização"), abertas.filter(v => !simbolica(v.operacao)), porNivel), conta(t("Simbólica"), abertas.filter(v => simbolica(v.operacao)), porNivel)]) };
 }
 export function montar(k: number, d: Dados, c: Caixa, hoje: number): Cena {
-  if (!d.abertas.length || k === 0) { const voltou = d.todas.filter(v => v.situacao === "retornada"), n = d.todas.length; return blocos([{ nome: t("Já retornaram"), valor: quantas(voltou.length, pct(voltou.length, n)), l: voltou, cor: () => "#063553", oco: () => true }, { nome: t("Ainda em aberto"), valor: quantas(d.abertas.length, n ? 100 - Math.round((voltou.length / n) * 100) + "%" : "0%"), l: d.abertas, cor: () => "#0868a2" }], c); }
+  if (!d.abertas.length || k === 0) { const voltou = d.todas.filter(v => v.situacao === "retornada"), p = partes([voltou.length, d.abertas.length]); return blocos([{ nome: t("Já retornaram"), valor: quantas(voltou.length, p[0]), l: voltou, cor: () => "#063553", oco: () => true }, { nome: t("Ainda em aberto"), valor: quantas(d.abertas.length, p[1]), l: d.abertas, cor: () => "#0868a2" }], c); }
   return k === 1 ? blocos(d.situacoes, c) : k === 2 ? faixas(d.idades, c) : k === 3 ? areas(d.fornecedores, c) : k === 4 ? blocos(d.tipos, c) : meses(d.abertas, c, v => (v.limite < hoje ? "#d63a2f" : k === 5 ? "#0868a2" : "#c3d5e3"));
 }

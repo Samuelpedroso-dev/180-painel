@@ -1,5 +1,5 @@
 import type { Nota, Regras } from "./regras.ts";
-import { PADRAO } from "./regras.ts";
+import { PADRAO, lerRetorno } from "./regras.ts";
 // Lê o .xlsx dentro do navegador. Nada é enviado para servidor nenhum e nada fica guardado.
 type Linha = string[];
 async function abrir(buf: ArrayBuffer) {
@@ -59,9 +59,8 @@ export async function lerPlanilha(arquivo: File): Promise<{ notas: Nota[]; regra
   const notas: Nota[] = [];
   for (const l of rem.slice(1)) {
     const g = (i: number) => (i < 0 ? "" : (l[i] ?? "").trim()); if (!g(c.n) || !Number(g(c.e))) continue;
-    const dec = g(c.d), pend = g(c.p).toUpperCase(), x = extra.get(g(c.n)), falta = dec === "Ainda falta";
-    const conferir = falta || dec === "Retornou" ? "" : pend.startsWith("SAIU") ? "Saiu da entrada" : !pend.startsWith("PENDENTE") ? "" : g(c.k) ? "Retorno encontrado, " + g(c.k) : / em XML$/.test(g(c.r)) ? "Fornecedor respondeu, " + g(c.r) : "";
-    notas.push({ numero: g(c.n), fornecedor: g(c.f), emissao: dia(g(c.e)), saldo: Number(g(c.s)) || 0, operacao: g(c.o), retornada: dec === "Retornou" || (!falta && !pend.startsWith("PENDENTE") && !pend.startsWith("SAIU")), ativa: c.a < 0 || g(c.a) === "Sim",
+    const dec = g(c.d), x = extra.get(g(c.n)), falta = dec === "Ainda falta", { retornada, conferir } = lerRetorno(dec, g(c.p), g(c.k), g(c.r));
+    notas.push({ numero: g(c.n), fornecedor: g(c.f), emissao: dia(g(c.e)), saldo: Number(g(c.s)) || 0, operacao: g(c.o), retornada, ativa: c.a < 0 || g(c.a) === "Sim",
       conferir, temEmail: (g(c.m1) + g(c.m2)).includes("@"), referencia: x?.[1] ?? "", total: x?.[2] && Number(x[2]) ? Number(x[2]) : null, envios: envios.get(g(c.n)) ?? [], resposta: falta ? "" : g(c.r), origem: x?.[4] ?? "", donoOrigem: x?.[5] ?? "", semPdf: semPdf.has(g(c.n)) });
   }
   const rg = await aba("Regras"), acha = (t: string) => rg.find(l => (l[0] ?? "").startsWith(t))?.[1];

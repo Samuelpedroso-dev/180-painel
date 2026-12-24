@@ -23,11 +23,21 @@ export const data = (dia: number, ano = true) => { const t = iso(dia); if (idiom
 export const reais = (v: number) => "R$ " + v.toLocaleString(idiomaAtual() === "en" ? "en-US" : "pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const util = (dia: number) => { const t = iso(dia), s = new Date(dia * 864e5).getUTCDay(); return s > 0 && s < 6 && !FERIADOS.includes(t) && !FERIADOS.includes(t.slice(8) + "/" + t.slice(5, 7)); };
 export const uteisEntre = (de: number, ate: number) => { let n = 0; for (let d = de + 1; d <= ate; d++) if (util(d)) n++; return n; };
-export const nivelDe = (idade: number): Nivel => (idade > 180 ? 4 : idade > 160 ? 3 : idade > 120 ? 2 : idade >= 80 ? 1 : 0);
+export const nivelDe = (idade: number): Nivel => (idade > 180 ? 4 : idade > 160 ? 3 : idade > 120 ? 2 : idade > 80 ? 1 : 0);
 
+// O que a planilha diz sobre o retorno. Só RETORNAD conta como retornada, qualquer outro texto espera uma pessoa
+export function lerRetorno(decisao: string, pendencia: string, achado: string, resposta: string): { retornada: boolean; conferir: string } {
+  const p = pendencia.trim().toUpperCase(), nao = { retornada: false, conferir: "" };
+  if (decisao === "Retornou") return { retornada: true, conferir: "" };
+  if (p.startsWith("SAIU")) return { retornada: false, conferir: "Saiu da entrada" };
+  if (decisao === "Ainda falta") return nao;
+  if (p.startsWith("RETORNAD")) return { retornada: true, conferir: "" };
+  if (!p.startsWith("PENDENTE")) return { retornada: false, conferir: "Na planilha, " + (p ? p.charAt(0) + p.slice(1).toLowerCase() : "pendência em branco") };
+  return { retornada: false, conferir: achado ? "Retorno encontrado, " + achado : / em XML$/.test(resposta) ? "Fornecedor respondeu, " + resposta : "" };
+}
 export function ver(n: Nota, hoje: number, r: Regras): Vista {
   const idade = hoje - n.emissao, ultimo = n.envios.length ? Math.max(...n.envios) : null;
-  const situacao: Situacao = n.retornada ? "retornada" : n.conferir ? "conferir" : idade > r.prazo ? "vencida" : idade < r.inicio ? "prazo"
+  const situacao: Situacao = n.retornada ? "retornada" : n.conferir ? "conferir" : idade > r.prazo ? "vencida" : idade <= r.inicio ? "prazo"
     : ultimo !== null && uteisEntre(ultimo, hoje) < r.repetir ? "aguardando" : "cobrar";
   const falta = [n.referencia ? "" : "referência", n.total === null ? "valor total" : "", n.temEmail ? "" : "email", n.semPdf ? "PDF" : ""].filter(Boolean);
   return { ...n, idade, restam: r.prazo - idade, limite: n.emissao + r.prazo, situacao, nivel: nivelDe(idade), falta, ultimo };
@@ -36,7 +46,7 @@ export function ver(n: Nota, hoje: number, r: Regras): Vista {
 // Ordem da fila: acima de 160 dias, depois quem nunca foi cobrado, depois o último contato mais antigo, depois a idade
 export type Item = { nota: Nota; ultimo: number | null };
 export function fila(itens: Item[], dia: number, r: Regras): Item[] {
-  const apta = ({ nota, ultimo }: Item) => { const i = dia - nota.emissao; return !nota.retornada && !nota.conferir && nota.ativa && nota.temEmail && !nota.semPdf && i >= r.inicio && i <= r.prazo && (ultimo === null || uteisEntre(ultimo, dia) >= r.repetir); };
+  const apta = ({ nota, ultimo }: Item) => { const i = dia - nota.emissao; return !nota.retornada && !nota.conferir && nota.ativa && nota.temEmail && !nota.semPdf && i > r.inicio && i <= r.prazo && (ultimo === null || uteisEntre(ultimo, dia) >= r.repetir); };
   const chave = ({ nota, ultimo }: Item) => { const i = dia - nota.emissao; return [i > 160 ? 0 : 1, ultimo === null ? 0 : 1, ultimo ?? 0, -i]; };
   return itens.filter(apta).sort((a, b) => { const x = chave(a), y = chave(b); for (let j = 0; j < 4; j++) if (x[j] !== y[j]) return x[j] - y[j]; return 0; });
 }
@@ -71,13 +81,13 @@ export function proximo(v: Vista, r: Regras): Passo {
   // Resposta sem a nota certa não para a cobrança, mas alguém precisa ler
   if (v.resposta && !v.conferir) return { ordem: 1, quem: "pessoa", curto: "Ler a resposta" };
   if (v.situacao === "conferir") return { ordem: 1, quem: "pessoa", curto: v.conferir.startsWith("Retorno") ? "Conferir o retorno" : v.conferir.startsWith("Fornecedor") ? "Ler a resposta" : "Conferir a nota" };
-  if (v.situacao === "prazo") return { ordem: 6, quem: "ninguem", curto: "Entra na fila em {0}", valor: data(v.emissao + r.inicio, false) };
+  if (v.situacao === "prazo") return { ordem: 6, quem: "ninguem", curto: "Entra na fila em {0}", valor: data(v.emissao + r.inicio + 1, false) };
   if (!v.temEmail) return { ordem: 2, quem: "pessoa", curto: "Cadastrar o email" };
   if (v.semPdf && v.situacao === "cobrar") return { ordem: 2, quem: "pessoa", curto: "Colocar o PDF na pasta" };
   if (!v.ativa) return { ordem: 3, quem: "pessoa", curto: "Envio desligado nesta nota" };
   return v.situacao === "aguardando" ? { ordem: 5, quem: "sistema", curto: "Esperar a resposta" } : { ordem: 4, quem: "sistema", curto: "Cobrar, já está na fila" };
 }
-export const podeCobrar = (v: Vista, r: Regras) => (v.situacao === "cobrar" || v.situacao === "aguardando") && v.temEmail && v.idade >= r.inicio && v.idade <= r.prazo;
+export const podeCobrar = (v: Vista, r: Regras) => (v.situacao === "cobrar" || v.situacao === "aguardando") && v.temEmail && v.idade > r.inicio && v.idade <= r.prazo;
 
 // Problemas da planilha. Número repetido conta uma vez só, para o saldo não dobrar.
 export type Problema = { nome: string; notas: string[] };

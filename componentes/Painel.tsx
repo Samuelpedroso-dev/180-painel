@@ -21,7 +21,7 @@ export const FILTROS: Record<Filtro, { nome: string; vale: (v: Vista) => boolean
   nunca: { nome: "Nunca cobradas", vale: v => (v.situacao === "cobrar" || v.situacao === "vencida") && !v.envios.length },
   aguardando: { nome: "Aguardando resposta", vale: v => v.situacao === "aguardando" },
   conferir: { nome: "Para conferir", vale: v => v.situacao === "conferir" },
-  incompletas: { nome: "Com dado faltando", vale: v => v.situacao !== "retornada" && v.idade >= 80 && v.falta.length > 0 },
+  incompletas: { nome: "Com dado faltando", vale: v => v.situacao !== "retornada" && v.idade > 80 && v.falta.length > 0 },
   vencida: { nome: "Passaram do prazo", vale: v => v.situacao === "vencida" },
   prazo: { nome: "Ainda no prazo", vale: v => v.situacao === "prazo" },
 };
@@ -29,7 +29,8 @@ export const irPara = (id: string) => { const e = document.getElementById(id); i
 
 // Quais notas ficaram diferentes entre duas leituras
 const diferentes = (a: Nota[], b: Nota[]) => { const m = new Map(a.map(n => [n.numero, JSON.stringify(n)])), r = new Set(b.filter(n => m.get(n.numero) !== JSON.stringify(n)).map(n => n.numero)); const ficou = new Set(b.map(n => n.numero)); for (const n of a) if (!ficou.has(n.numero)) r.add(n.numero); return r; };
-const relogio = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+// Hora em que a planilha foi salva, e não a hora em que o painel leu
+const relogio = (x: number) => { const d = new Date(x), n = (v: number) => String(v).padStart(2, "0"); return n(d.getDate()) + "/" + n(d.getMonth() + 1) + " " + n(d.getHours()) + ":" + n(d.getMinutes()); };
 export default function Painel() {
   const [hoje, setHoje] = useState<number | null>(null), [notas, setNotas] = useState<Nota[]>([]), [regras, setRegras] = useState<Regras>(PADRAO);
   const [fonte, setFonte] = useState<string | null>(null), [erro, setErro] = useState(""), [arrasta, setArrasta] = useState(false), [calmo, setCalmo] = useState(false);
@@ -48,7 +49,7 @@ export default function Painel() {
   }, []);
   const revisao = useMemo(() => revisar(notas, hoje ?? 0), [notas, hoje]), vistas = useMemo(() => (hoje === null ? [] : revisao.notas.map(n => ver(n, hoje, regras))), [revisao, hoje, regras]);
 
-  const [viva, setViva] = useState<{ alca: Alca | null; visto: number; hora: string; sumiu: boolean } | null>(null), [espera, setEspera] = useState<Alca | null>(null);
+  const [viva, setViva] = useState<{ alca: Alca | null; visto: number; hora: string; nome: string; sumiu: boolean } | null>(null), [espera, setEspera] = useState<Alca | null>(null);
   const [conta, setConta] = useState<Conta | null>(null), [porta, setPorta] = useState(EMPRESA), [olhou, setOlhou] = useState(false), [lendo, setLendo] = useState(false), [carga, setCarga] = useState(!!LOGO);
   const [mudou, setMudou] = useState<Set<string>>(new Set()), ultimas = useRef<Nota[]>([]); useEffect(() => { ultimas.current = notas; }, [notas]); useEffect(() => { if (!mudou.size) return; const r = setTimeout(() => setMudou(new Set()), 9000); return () => clearTimeout(r); }, [mudou]);
   // O painel fica aberto dias seguidos, e a idade das notas precisa virar junto com a data
@@ -59,7 +60,7 @@ export default function Painel() {
     if (novo) { setFiltro("todas"); setFornecedor(""); setAberta(null); scrollTo(0, 0); }
   }, []);
   const seguir = useCallback(async (a: Alca, novo = true) => {
-    setErro(""); setLendo(true); try { const f = await a.getFile(); await carregar(f, novo); setEspera(null); setViva({ alca: a, visto: f.lastModified, hora: relogio(), sumiu: false }); guardar(a); } catch (e) { if ((e as Error).name === "NotFoundError") { setEspera(null); guardar(null); setErro("A planilha mudou de lugar. Escolha de novo"); } else setErro(e instanceof Error ? e.message : "Não consegui ler o arquivo"); } setLendo(false);
+    setErro(""); setLendo(true); try { const f = await a.getFile(); await carregar(f, novo); setEspera(null); setViva({ alca: a, visto: f.lastModified, hora: relogio(f.lastModified), nome: f.name, sumiu: false }); guardar(a); } catch (e) { if ((e as Error).name === "NotFoundError") { setEspera(null); guardar(null); setErro("A planilha mudou de lugar. Escolha de novo"); } else setErro(e instanceof Error ? e.message : "Não consegui ler o arquivo"); } setLendo(false);
   }, [carregar]);
   const receber = useCallback(async (f?: File) => {
     if (!f) return; setErro(""); try { await carregar(f, true); setViva(null); setEspera(null); guardar(null); } catch (e) { setErro(e instanceof Error ? e.message : "Não consegui ler o arquivo"); }
@@ -70,7 +71,7 @@ export default function Painel() {
     const volta = () => { if (!document.hidden) olha(); }, r = setInterval(volta, 600000); document.addEventListener("visibilitychange", volta); return () => { vivo = false; clearInterval(r); document.removeEventListener("visibilitychange", volta); }; }, []);
   const sairDaConta = async () => { try { await fecharConta(); } catch {} setMenu(null); setAberta(null); setViva(null); setNotas([]); setHoje(null); setOlhou(false); setConta(null); };
   const pronto = EMPRESA ? !!conta : hoje !== null; useEffect(() => { if (pronto) guardada().then(async a => { if (!a) return; if (await liberada(a)) await seguir(a); else setEspera(a); }).finally(() => setOlhou(true)); }, [pronto, seguir]);
-  const alca = viva?.alca; useEffect(() => { if (!alca || !viva) return; return vigiar(alca, viva.visto, async f => { await carregar(f, false); setViva(v => v && { ...v, visto: f.lastModified, hora: relogio() }); }, x => setViva(v => (v && v.sumiu !== x ? { ...v, sumiu: x } : v))); }, [alca, carregar]); // eslint-disable-line react-hooks/exhaustive-deps
+  const alca = viva?.alca; useEffect(() => { if (!alca || !viva) return; return vigiar(alca, viva.visto, async f => { await carregar(f, false); setViva(v => v && { ...v, visto: f.lastModified, hora: relogio(f.lastModified), nome: f.name }); }, x => setViva(v => (v && v.sumiu !== x ? { ...v, sumiu: x } : v))); }, [alca, carregar]); // eslint-disable-line react-hooks/exhaustive-deps
   // Com planilha oficial, o botão abre ela no Excel. Sem ela, escolhe um arquivo do computador.
   const links = interno?.links ?? LINKS, abrirBase = links ? () => abrirFora(links.principal) : null;
   const abrirPlanilha = async () => { if (espera && await liberada(espera, true)) { seguir(espera, true); return; } const a = await escolher(); if (a) seguir(a, true); else if (a === null) arquivo.current?.click(); };

@@ -1,3 +1,4 @@
+import type { Marca } from "./email";
 // Versão da empresa. O acesso tem níveis, e as notas nunca passam pelo site: a planilha é lida no próprio navegador.
 export const EMPRESA = process.env.NEXT_PUBLIC_EMPRESA === "1", DOMINIO = process.env.NEXT_PUBLIC_DOMINIO ?? "";
 // Demonstração. Qualquer email e senha entram, a senha não sai do navegador e o cadastro de acessos fica de fora
@@ -16,7 +17,16 @@ export const criarSenha = (email: string, convite: string, senha: string) => ped
 export const sair = async () => { if (DEMO) porDemo(null); else await pedir("sair"); }, trocarSenha = (atual: string, senha: string) => pedir<Conta>("trocarSenha", { atual, senha });
 export const pessoas = async () => (await pedir<{ pessoas: Pessoa[] }>("pessoas")).pessoas, convidar = (email: string, nivel?: Nivel) => pedir<Conta & { codigo: string }>("convidar", { email, nivel });
 export const mudarNivel = (email: string, nivel: Nivel) => pedir<Conta>("nivel", { email, nivel }), remover = (email: string) => pedir("remover", { email });
-// Sem servidor de envio, o comando sai pelo Outlook de quem clicou, já escrito
+// O pedido sai por dentro do site. O servidor repassa ao fluxo, que envia pela caixa da empresa
 export type Comando = { para: string; prefixo: string; minutos: number; envia: string };
 export const COMANDO: Comando | null = process.env.NEXT_PUBLIC_COMANDO ? JSON.parse(process.env.NEXT_PUBLIC_COMANDO) : null;
-export const noOutlook = (c: Comando, comando: string) => "https://outlook.office.com/mail/deeplink/compose?" + new URLSearchParams({ to: c.para, subject: c.prefixo + comando, body: "Comando do painel 180." }).toString().replace(/\+/g, "%20");
+export async function mandarComando(comando: string): Promise<void> {
+  let r: Response; try { r = await fetch("/api/comando", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ comando }), cache: "no-store" }); } catch { throw new Error("Sem conexão. Tente de novo"); }
+  if (!r.ok) throw new Error((await r.json().catch(() => null) as { erro?: string } | null)?.erro ?? "O envio falhou agora. Tente de novo");
+}
+// As imagens do email entram na prévia já embutidas, igual ao email que sai
+let guardadaMarca: Promise<Marca> | null = null;
+export const marcaReal = (): Promise<Marca> => guardadaMarca ??= (async () => {
+  const x = JSON.parse(process.env.NEXT_PUBLIC_MARCA ?? "{}") as Marca, traz = async (n: string) => { const b = await (await fetch("/email/" + n)).blob(); return new Promise<string>(ok => { const l = new FileReader(); l.onload = () => ok(String(l.result)); l.readAsDataURL(b); }); };
+  const [logo, rodape, icone, ...capas] = await Promise.all(["logo.png", "rodape.png", "icone.png", "capa1.jpg", "capa2.jpg", "capa3.jpg"].map(traz)); return { ...x, logo, rodape, icone, capas };
+})().catch(e => { guardadaMarca = null; throw e; });
